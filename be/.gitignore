@@ -1,6 +1,8 @@
 node_modules/
 .env
-logs/
-uploads/
+logs/*.log
+!logs/logger.js
+uploads/*
+!uploads/.gitkeep
 *.log
 .DS_Store
