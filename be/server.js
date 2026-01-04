@@ -35,7 +35,7 @@ app.use(mongoSanitize());
 
 // Enable CORS
 app.use(cors({
-    origin: 'http://localhost:3000', // Allow Frontend
+    origin: ['http://localhost:3000', 'https://facture-tracker.vercel.app'], // Allow Frontend (Local & Production)
     credentials: true // Allow cookies/headers
 }));
 
