@@ -1,0 +1,191 @@
+const Invoice = require('../models/Invoice');
+const Supplier = require('../models/Supplier');
+const Notification = require('../models/Notification');
+const AppError = require('../utils/AppError');
+
+/**
+ * Create invoice
+ * @param {Object} data 
+ * @param {Object} user 
+ * @returns {Object} Invoice
+ */
+const createInvoice = async (data, user) => {
+    // 1. Get supplier to fetch matriculeFiscale and check existence
+    const supplier = await Supplier.findById(data.supplier);
+    if (!supplier) {
+        throw new AppError('Supplier not found', 404);
+    }
+
+    // 2. Set redundant fields and user
+    data.matriculeFiscale = supplier.matriculeFiscale;
+    data.submittedBy = user.id;
+
+    // 3. Create Invoice
+    const invoice = await Invoice.create(data);
+
+    // 4. Update Supplier Total Amount and Invoice Count
+    await Supplier.findByIdAndUpdate(data.supplier, {
+        $inc: {
+            totalAmount: data.amount,
+            invoiceCount: 1
+        }
+    });
+
+    // 5. Create Notification
+    await Notification.create({
+        message: `New invoice added: ${invoice.supplierReference} for ${supplier.name} (${data.amount})`,
+        type: 'invoice'
+    });
+
+    return invoice;
+};
+
+/**
+ * Update invoice
+ * @param {String} id 
+ * @param {Object} data 
+ * @returns {Object} Updated Invoice
+ */
+const updateInvoice = async (id, data) => {
+    const oldInvoice = await Invoice.findById(id);
+    if (!oldInvoice) {
+        throw new AppError('Invoice not found', 404);
+    }
+
+    const amountDiff = (data.amount || oldInvoice.amount) - oldInvoice.amount;
+
+    const invoice = await Invoice.findByIdAndUpdate(id, data, {
+        new: true,
+        runValidators: true
+    }).populate('supplier');
+
+    // Update Supplier if amount changed
+    if (amountDiff !== 0) {
+        await Supplier.findByIdAndUpdate(oldInvoice.supplier, {
+            $inc: { totalAmount: amountDiff }
+        });
+    }
+
+    // Create Notification
+    await Notification.create({
+        message: `Invoice updated: ${invoice.supplierReference} (${invoice.supplier.name})`,
+        type: 'invoice'
+    });
+
+    return invoice;
+};
+
+/**
+ * Delete invoice
+ * @param {String} id 
+ * @returns {Boolean}
+ */
+const deleteInvoice = async (id) => {
+    const invoice = await Invoice.findById(id);
+    if (!invoice) {
+        throw new AppError('Invoice not found', 404);
+    }
+
+    const supplierId = invoice.supplier;
+    const amount = invoice.amount;
+    const ref = invoice.supplierReference;
+
+    await invoice.deleteOne();
+
+    // Update Supplier: decrement count and total amount
+    await Supplier.findByIdAndUpdate(supplierId, {
+        $inc: {
+            totalAmount: -amount,
+            invoiceCount: -1
+        }
+    });
+
+    // Fetch supplier name for notification
+    const supplier = await Supplier.findById(supplierId);
+
+    // Create Notification
+    await Notification.create({
+        message: `Invoice deleted: ${ref} (${supplier ? supplier.name : 'Unknown Supplier'})`,
+        type: 'invoice'
+    });
+
+    return true;
+};
+
+/**
+ * Get all invoices with filtering and pagination
+ * @param {Object} queryParams 
+ * @returns {Array} Invoices
+ */
+const getInvoices = async (queryParams) => {
+    let query;
+
+    // Copy queryParams
+    const reqQuery = { ...queryParams };
+
+    // Fields to exclude
+    const removeFields = ['select', 'sort', 'page', 'limit', 'search'];
+    removeFields.forEach(param => delete reqQuery[param]);
+
+    // FINDING RESOURCE
+    let queryStr = JSON.stringify(reqQuery);
+    queryStr = queryStr.replace(/\b(gt|gte|lt|lte|in)\b/g, match => `$${match}`);
+    let finalQuery = JSON.parse(queryStr);
+
+    // Global Search
+    if (queryParams.search) {
+        const searchRegex = new RegExp(queryParams.search, 'i');
+
+        // 1. Find matching suppliers for the name
+        const matchingSuppliers = await Supplier.find({ name: searchRegex }).select('_id');
+        const supplierIds = matchingSuppliers.map(s => s._id);
+
+        finalQuery.$or = [
+            { supplierReference: searchRegex },
+            { matriculeFiscale: searchRegex },
+            { supplier: { $in: supplierIds } }
+        ];
+
+        // Also try to search by amount if the search term is a number
+        const amountNum = parseFloat(queryParams.search);
+        if (!isNaN(amountNum)) {
+            finalQuery.$or.push({ amount: amountNum });
+        }
+    }
+
+    query = Invoice.find(finalQuery)
+        .populate('supplier', 'name matriculeFiscale')
+        .populate('site', 'name')
+        .populate('submittedBy', 'name')
+        .populate('imageId', 'name contentType');
+
+    // Sort
+    if (queryParams.sort) {
+        const sortBy = queryParams.sort.split(',').join(' ');
+        query = query.sort(sortBy);
+    } else {
+        query = query.sort('-createdAt');
+    }
+
+    // Pagination
+    const page = parseInt(queryParams.page, 10) || 1;
+    const limit = parseInt(queryParams.limit, 10) || 10; // Default limit 10
+    const startIndex = (page - 1) * limit;
+    const endIndex = page * limit;
+    const total = await Invoice.countDocuments(finalQuery);
+
+    query = query.skip(startIndex).limit(limit);
+
+    // Executing query
+    const results = await query;
+
+    return { results, total, page, limit };
+};
+
+module.exports = {
+    createInvoice,
+    updateInvoice,
+    deleteInvoice,
+    getInvoices
+};
+
