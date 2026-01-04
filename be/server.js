@@ -34,8 +34,27 @@ app.use(helmet({
 app.use(mongoSanitize());
 
 // Enable CORS
+const allowedOrigins = [
+    'http://localhost:3000',
+    'https://facture-tracker.vercel.app'
+];
+
 app.use(cors({
-    origin: ['http://localhost:3000', 'https://facture-tracker.vercel.app'], // Allow Frontend (Local & Production)
+    origin: function (origin, callback) {
+        // Allow requests with no origin (like mobile apps or curl requests)
+        if (!origin) return callback(null, true);
+
+        const isAllowed = allowedOrigins.includes(origin) ||
+            origin.endsWith('.vercel.app') ||
+            origin.includes('localhost:3000');
+
+        if (isAllowed) {
+            callback(null, true);
+        } else {
+            console.warn(`CORS: Origin ${origin} not allowed`);
+            callback(new Error('Not allowed by CORS'), false);
+        }
+    },
     credentials: true // Allow cookies/headers
 }));
 
