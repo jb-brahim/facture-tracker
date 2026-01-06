@@ -16,11 +16,19 @@ const createInvoice = async (data, user) => {
         throw new AppError('Supplier not found', 404);
     }
 
-    // 2. Set redundant fields and user
+    // 2. Clean up empty strings for optional fields (FormData sends empty strings)
+    const optionalFields = ['site', 'imageId', 'paymentDate', 'operationType', 'isConvention'];
+    optionalFields.forEach(field => {
+        if (data[field] === '' || data[field] === null) {
+            delete data[field];
+        }
+    });
+
+    // 3. Set redundant fields and user
     data.matriculeFiscale = supplier.matriculeFiscale;
     data.submittedBy = user.id;
 
-    // 3. Create Invoice
+    // 4. Create Invoice
     const invoice = await Invoice.create(data);
 
     // 4. Update Supplier Total Amount and Invoice Count

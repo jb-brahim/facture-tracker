@@ -3,23 +3,25 @@ const Joi = require('joi');
 const createInvoice = {
     body: Joi.object().keys({
         supplier: Joi.string().required(), // ObjectId as string
-        amount: Joi.number().required().min(0),
+        amount: Joi.number().min(0).required(),
         invoiceDate: Joi.date().required(),
         supplierReference: Joi.string().required(),
+        site: Joi.string().allow('', null).optional(), // Optional construction site
+        imageId: Joi.string().allow('', null).optional(), // Optional image reference
         // Tej Certificate Fields
-        preTaxAmount: Joi.number().min(0),
-        vatRate: Joi.number().min(0),
-        vatAmount: Joi.number().min(0),
-        rsRate: Joi.number().min(0),
-        rsAmount: Joi.number().min(0),
-        netPayable: Joi.number().min(0),
-        paymentDate: Joi.date(),
-        operationType: Joi.string(),
-        isConvention: Joi.boolean(),
+        preTaxAmount: Joi.number().min(0).optional(),
+        vatRate: Joi.number().min(0).optional(),
+        vatAmount: Joi.number().min(0).optional(),
+        rsRate: Joi.number().min(0).optional(),
+        rsAmount: Joi.number().min(0).optional(),
+        netPayable: Joi.number().min(0).optional(),
+        paymentDate: Joi.date().optional(),
+        operationType: Joi.string().allow('', null).optional(),
+        isConvention: Joi.boolean().optional(),
         // matriculeFiscale is fetched from supplier usually, but if sent from frontend:
         // matriculeFiscale: Joi.string().required(), 
         // We will validate logic in service/controller
-    }),
+    }).options({ convert: true }), // Enable automatic type conversion from strings
 };
 
 const updateInvoice = {

@@ -61,7 +61,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"email\": \"admin@sosab.com\",\n    \"password\": \"password123\"\n}"
+                            "raw": "{\n    \"email\": \"admin@sosab.com\",\n    \"password\": \"    \"\n}"
                         },
                         "url": {
                             "raw": "{{URL}}/api/v1/auth/login",
