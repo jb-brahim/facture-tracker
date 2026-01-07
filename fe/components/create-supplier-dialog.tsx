@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { useQueryClient } from "@tanstack/react-query"
+import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import {
     Dialog,
@@ -37,6 +38,7 @@ export function CreateSupplierDialog({ onSuccess, trigger }: CreateSupplierDialo
     const [open, setOpen] = useState(false)
     const [loading, setLoading] = useState(false)
     const queryClient = useQueryClient()
+    const { t } = useTranslation()
 
     const {
         register,
@@ -70,7 +72,7 @@ export function CreateSupplierDialog({ onSuccess, trigger }: CreateSupplierDialo
                 {trigger || (
                     <Button className="rounded-xl shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-all">
                         <Plus className="mr-2 h-4 w-4" />
-                        Add Supplier
+                        {t('suppliers.addSupplier')}
                     </Button>
                 )}
             </DialogTrigger>
@@ -78,14 +80,14 @@ export function CreateSupplierDialog({ onSuccess, trigger }: CreateSupplierDialo
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <Building2 className="h-5 w-5 text-primary" />
-                        Add New Supplier
+                        {t('suppliers.addSupplier')}
                     </DialogTitle>
-                    <DialogDescription>Enter the details of the new supplier to add them to the system.</DialogDescription>
+                    <DialogDescription>{t('suppliers.createDescription')}</DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 pt-4">
                     <div className="space-y-2">
                         <Label htmlFor="name" className="text-right">
-                            Supplier Name
+                            {t('suppliers.name')}
                         </Label>
                         <div className="relative group">
                             <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
@@ -95,20 +97,20 @@ export function CreateSupplierDialog({ onSuccess, trigger }: CreateSupplierDialo
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="matriculeFiscale" className="text-right">
-                            Fiscal ID (Matricule Fiscale)
+                            {t('suppliers.fiscalId')}
                         </Label>
                         <Input id="matriculeFiscale" placeholder="1234567/A" className="rounded-xl bg-background/50 border-border/50 focus:border-primary transition-all" {...register("matriculeFiscale")} />
                         {errors.matriculeFiscale && <p className="text-xs text-destructive">{errors.matriculeFiscale.message}</p>}
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="contactInfo" className="text-right">
-                            Contact Info (Optional)
+                            {t('suppliers.contactInfo')}
                         </Label>
                         <Input id="contactInfo" placeholder="Email or Phone" className="rounded-xl bg-background/50 border-border/50 focus:border-primary transition-all" {...register("contactInfo")} />
                     </div>
                     <Button type="submit" disabled={loading} className="w-full mt-6 rounded-xl shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-all py-6 h-auto font-bold text-lg">
                         {loading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Plus className="mr-2 h-5 w-5" />}
-                        Create Supplier
+                        {t('suppliers.createButton')}
                     </Button>
                 </form>
             </DialogContent>

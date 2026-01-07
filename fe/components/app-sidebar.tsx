@@ -28,14 +28,14 @@ export function AppSidebar() {
     { href: "/invoices", label: t("invoices.myInvoices"), icon: FileText },
     { href: "/invoices/new", label: t("invoices.newInvoice"), icon: PlusCircle },
     { href: "/suppliers", label: t("common.suppliers"), icon: Users },
-    { href: "/sites", label: "Construction Sites", icon: Building2 }, // Missing translation
+    { href: "/sites", label: t("sites.title"), icon: Building2 },
   ]
 
   const adminLinks = [
     { href: "/dashboard", label: t("common.dashboard"), icon: LayoutDashboard },
     { href: "/invoices/all", label: t("invoices.allInvoices"), icon: FileText },
     { href: "/suppliers", label: t("common.suppliers"), icon: Users },
-    { href: "/sites", label: "Construction Sites", icon: Building2 }, // Missing translation
+    { href: "/sites", label: t("sites.title"), icon: Building2 },
   ]
 
   const { logout } = useAuth()

@@ -41,5 +41,26 @@
         "rejected": "مرفوض",
         "upload": "تحميل الفاتورة",
         "scan": "مسح وتعبئة تلقائية"
+    },
+    "suppliers": {
+        "title": "الموردين",
+        "subtitle": "إدارة وتتبع إنفاق الموردين",
+        "filterPlaceholder": "تصفية حسب الاسم أو المعرف...",
+        "addSupplier": "إضافة مورد",
+        "name": "اسم المورد",
+        "fiscalId": "المعرف الضريبي",
+        "totalInvoices": "إجمالي الفواتير",
+        "totalSpent": "إجمالي المصروفات",
+        "details": "التفاصيل",
+        "deleteTitle": "حذف المورد؟",
+        "deleteDescription": "سيؤدي هذا إلى حذف \"{{name}}\" نهائيًا وإزالة ارتباطه من كل السجل.",
+        "deleteConfirm": "حذف",
+        "cancel": "إلغاء",
+        "createDescription": "أدخل تفاصيل المورد الجديد لإضافته إلى النظام.",
+        "contactInfo": "معلومات الاتصال (اختياري)",
+        "createButton": "إنشاء مورد"
+    },
+    "sites": {
+        "title": "مواقع البناء"
     }
 }

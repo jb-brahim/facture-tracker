@@ -41,5 +41,26 @@
         "rejected": "Rejeté",
         "upload": "Télécharger la Facture",
         "scan": "Scanner & Remplir Auto"
+    },
+    "suppliers": {
+        "title": "Fournisseurs",
+        "subtitle": "Gérer et suivre les dépenses des fournisseurs",
+        "filterPlaceholder": "Filtrer par nom ou ID...",
+        "addSupplier": "Ajouter Fournisseur",
+        "name": "Nom du Fournisseur",
+        "fiscalId": "Matricule Fiscale",
+        "totalInvoices": "Total Factures",
+        "totalSpent": "Dépenses Totales",
+        "details": "Détails",
+        "deleteTitle": "Supprimer le Fournisseur ?",
+        "deleteDescription": "Cela supprimera définitivement \"{{name}}\" et supprimera son association de tout l'historique.",
+        "deleteConfirm": "Supprimer",
+        "cancel": "Annuler",
+        "createDescription": "Entrez les détails du nouveau fournisseur pour l'ajouter au système.",
+        "contactInfo": "Info Contact (Optionnel)",
+        "createButton": "Créer Fournisseur"
+    },
+    "sites": {
+        "title": "Chantiers"
     }
 }

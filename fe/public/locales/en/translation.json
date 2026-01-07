@@ -41,5 +41,26 @@
         "rejected": "Rejected",
         "upload": "Upload Invoice",
         "scan": "Scan & Fill Automatically"
+    },
+    "suppliers": {
+        "title": "Suppliers",
+        "subtitle": "Manage and track supplier spending",
+        "filterPlaceholder": "Filter by name or ID...",
+        "addSupplier": "Add Supplier",
+        "name": "Supplier Name",
+        "fiscalId": "Fiscal ID",
+        "totalInvoices": "Total Invoices",
+        "totalSpent": "Total Spent",
+        "details": "Details",
+        "deleteTitle": "Delete Supplier?",
+        "deleteDescription": "This will permanently delete \"{{name}}\" and remove its association from all history.",
+        "deleteConfirm": "Delete",
+        "cancel": "Cancel",
+        "createDescription": "Enter the details of the new supplier to add them to the system.",
+        "contactInfo": "Contact Info (Optional)",
+        "createButton": "Create Supplier"
+    },
+    "sites": {
+        "title": "Construction Sites"
     }
 }

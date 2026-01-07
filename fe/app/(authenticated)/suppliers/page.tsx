@@ -8,6 +8,7 @@ import { useSuppliers, useDeleteSupplier } from "@/hooks/use-invoices"
 import { toast } from "react-hot-toast"
 import { useState } from "react"
 import { useAuth } from "@/lib/auth-context"
+import { useTranslation } from "react-i18next"
 import { CreateSupplierDialog } from "@/components/create-supplier-dialog"
 import { Input } from "@/components/ui/input"
 import {
@@ -34,8 +35,9 @@ export default function SuppliersPage() {
   const { user } = useAuth()
   const [search, setSearch] = useState("")
   const deleteSupplier = useDeleteSupplier()
+  const { t } = useTranslation()
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (id: string, name: string) => {
     try {
       await deleteSupplier.mutateAsync(id)
       toast.success("Supplier deleted successfully")
@@ -53,8 +55,8 @@ export default function SuppliersPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="space-y-2">
-          <h1 className="text-4xl font-bold tracking-tight text-balance">Suppliers</h1>
-          <p className="text-base text-muted-foreground text-pretty">Manage and track supplier spending</p>
+          <h1 className="text-4xl font-bold tracking-tight text-balance">{t('suppliers.title')}</h1>
+          <p className="text-base text-muted-foreground text-pretty">{t('suppliers.subtitle')}</p>
         </div>
         {user?.role === "accountant" && <CreateSupplierDialog />}
       </div>
@@ -64,7 +66,7 @@ export default function SuppliersPage() {
           <div className="relative max-w-md">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Filter by name or ID..."
+              placeholder={t('suppliers.filterPlaceholder')}
               className="pl-11 h-11 rounded-xl border-border/50 bg-background/50"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -77,18 +79,18 @@ export default function SuppliersPage() {
               <div className="relative">
                 <div className="h-12 w-12 rounded-full border-4 border-primary/20 border-t-primary animate-spin"></div>
               </div>
-              <p className="text-sm font-medium text-muted-foreground animate-pulse">Loading suppliers...</p>
+              <p className="text-sm font-medium text-muted-foreground animate-pulse">{t('common.loading')}</p>
             </div>
           ) : (
             <div className="rounded-xl border border-border/50 overflow-hidden">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-accent/30 hover:bg-accent/40">
-                    <TableHead className="font-semibold">Supplier Name</TableHead>
-                    <TableHead className="font-semibold">Fiscal ID</TableHead>
-                    <TableHead className="font-semibold">Total Invoices</TableHead>
-                    <TableHead className="text-right font-semibold">Total Spent</TableHead>
-                    <TableHead className="text-right font-semibold">Actions</TableHead>
+                    <TableHead className="font-semibold">{t('suppliers.name')}</TableHead>
+                    <TableHead className="font-semibold">{t('suppliers.fiscalId')}</TableHead>
+                    <TableHead className="font-semibold">{t('suppliers.totalInvoices')}</TableHead>
+                    <TableHead className="text-right font-semibold">{t('suppliers.totalSpent')}</TableHead>
+                    <TableHead className="text-right font-semibold">{t('suppliers.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -125,7 +127,7 @@ export default function SuppliersPage() {
                             size="sm"
                             className="rounded-lg hover:bg-primary/10 hover:text-primary font-medium"
                           >
-                            Details
+                            {t('suppliers.details')}
                           </Button>
                           {user?.role === "accountant" && (
                             <AlertDialog>
@@ -136,18 +138,18 @@ export default function SuppliersPage() {
                               </AlertDialogTrigger>
                               <AlertDialogContent className="rounded-3xl border-border/50">
                                 <AlertDialogHeader>
-                                  <AlertDialogTitle>Delete Supplier?</AlertDialogTitle>
+                                  <AlertDialogTitle>{t('suppliers.deleteTitle')}</AlertDialogTitle>
                                   <AlertDialogDescription>
-                                    This will permanently delete "{supplier.name}" and remove its association from all history.
+                                    {t('suppliers.deleteDescription', { name: supplier.name })}
                                   </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
-                                  <AlertDialogCancel className="rounded-xl">Cancel</AlertDialogCancel>
+                                  <AlertDialogCancel className="rounded-xl">{t('suppliers.cancel')}</AlertDialogCancel>
                                   <AlertDialogAction
-                                    onClick={() => handleDelete(supplier._id)}
+                                    onClick={() => handleDelete(supplier._id, supplier.name)}
                                     className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
                                   >
-                                    Delete
+                                    {t('suppliers.deleteConfirm')}
                                   </AlertDialogAction>
                                 </AlertDialogFooter>
                               </AlertDialogContent>
