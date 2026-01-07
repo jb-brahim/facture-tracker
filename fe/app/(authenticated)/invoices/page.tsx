@@ -130,7 +130,7 @@ export default function MyInvoicesPage() {
                         </Badge>
                       </TableCell>
                       <TableCell className="py-2 text-right font-bold text-primary text-[13px]">
-                        ${Number(invoice.amount).toLocaleString()}
+                        {Number(invoice.amount).toLocaleString()} <span className="text-[10px] text-muted-foreground">TND</span>
                       </TableCell>
                       <TableCell className="py-2 text-right">
                         <div className="flex justify-end items-center gap-0.5">
