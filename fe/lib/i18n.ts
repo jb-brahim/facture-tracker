@@ -25,6 +25,9 @@ i18n
         detection: {
             order: ['queryString', 'cookie', 'localStorage', 'navigator'],
             caches: ['cookie', 'localStorage'],
+        },
+        react: {
+            useSuspense: false
         }
     })
 
