@@ -4,6 +4,7 @@ import type React from "react"
 import { useAuth } from "@/lib/auth-context"
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
+import { useTranslation } from "react-i18next"
 import { AppSidebar } from "@/components/app-sidebar"
 import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar"
 import { LogOut, ArrowLeft } from "lucide-react"
@@ -17,6 +18,7 @@ import Image from "next/image"
 export default function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
   const { user, loading, logout } = useAuth()
   const router = useRouter()
+  const { i18n } = useTranslation()
 
   useEffect(() => {
     if (!loading && !user) {
@@ -48,7 +50,7 @@ export default function AuthenticatedLayout({ children }: { children: React.Reac
 
   return (
     <SidebarProvider>
-      <AppSidebar />
+      <AppSidebar side={i18n.dir() === "rtl" ? "right" : "left"} />
       <SidebarInset>
         <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b border-border/50 bg-background/80 backdrop-blur-xl px-4 shadow-sm">
           <SidebarTrigger className="-ml-1 hover:bg-accent/50 rounded-lg transition-colors" />

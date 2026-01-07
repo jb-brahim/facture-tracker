@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/sidebar"
 import Link from "next/link"
 
-export function AppSidebar() {
+export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { user, loading } = useAuth()
   const pathname = usePathname()
   const { t } = useTranslation()
@@ -43,7 +43,7 @@ export function AppSidebar() {
   const links = user?.role === "admin" ? adminLinks : accountantLinks
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="icon" {...props}>
       <SidebarHeader className="p-4 pb-6">
         <div className="flex items-center gap-3 overflow-hidden">
           <div className="relative flex h-10 w-10 items-center justify-center rounded-2xl bg-white shrink-0 shadow-lg border border-border/10 overflow-hidden">
