@@ -383,12 +383,11 @@ export default function NewInvoicePage() {
                   </div>
                   <div className="relative rounded-2xl overflow-hidden border border-border/50 shadow-md">
                     {file?.type?.includes("pdf") ? (
-                      <div className="p-12 flex flex-col items-center gap-3 bg-gradient-to-br from-accent/20 to-accent/5">
-                        <div className="p-4 rounded-2xl bg-primary/10">
-                          <FileText className="h-12 w-12 text-primary" />
-                        </div>
-                        <p className="text-sm font-semibold">{file.name}</p>
-                      </div>
+                      <iframe
+                        src={preview + "#toolbar=0"}
+                        className="w-full h-[500px] bg-accent/10"
+                        title="PDF Preview"
+                      />
                     ) : (
                       <img
                         src={preview || "/placeholder.svg"}

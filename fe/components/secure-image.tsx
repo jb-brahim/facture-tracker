@@ -14,6 +14,7 @@ export function SecureImage({ imageId, className, alt = "Invoice image" }: Secur
   const [src, setSrc] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
+  const [contentType, setContentType] = useState<string | null>(null)
 
   useEffect(() => {
     let objectUrl: string | null = null
@@ -27,6 +28,8 @@ export function SecureImage({ imageId, className, alt = "Invoice image" }: Secur
         const response = await api.get(`/invoices/image/${imageId}`, {
           responseType: "blob",
         })
+        const type = response.data.type
+        setContentType(type)
         objectUrl = URL.createObjectURL(response.data)
         setSrc(objectUrl)
       } catch (err) {
@@ -60,6 +63,17 @@ export function SecureImage({ imageId, className, alt = "Invoice image" }: Secur
         <FileWarning className="h-4 w-4 mb-1" />
         <span className="text-[10px]">Failed to load</span>
       </div>
+    )
+  }
+
+  if (contentType?.includes("pdf")) {
+    return (
+      <iframe
+        src={src + "#toolbar=0"}
+        className={className}
+        title={alt}
+        style={{ border: "none" }}
+      />
     )
   }
 
