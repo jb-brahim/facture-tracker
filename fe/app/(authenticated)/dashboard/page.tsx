@@ -4,7 +4,7 @@ import { useDashboardStats } from "@/hooks/use-admin"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
-import { DollarSign, FileText, Users, TrendingUp, ArrowUpRight, ArrowDownRight, Building2, Sparkles } from "lucide-react"
+import { Banknote, FileText, Users, TrendingUp, ArrowUpRight, ArrowDownRight, Building2, Sparkles } from "lucide-react"
 import { CardDescription } from "@/components/ui/card"
 import { useEffect } from "react"
 import { useAuth } from "@/lib/auth-context"
@@ -58,7 +58,7 @@ export default function AdminDashboard() {
     {
       title: "Total Expenses",
       value: `${stats?.totalExpenses?.toLocaleString() || "0"} TND`,
-      icon: DollarSign,
+      icon: Banknote,
       description: "Current Month",
       trend: "+12.5%",
       trendUp: true,

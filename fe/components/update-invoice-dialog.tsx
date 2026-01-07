@@ -184,11 +184,11 @@ export function UpdateInvoiceDialog({ invoice, open, onOpenChange }: UpdateInvoi
                             <div className="p-3 bg-accent/20 rounded-xl space-y-2">
                                 <div className="flex justify-between text-xs">
                                     <span className="text-muted-foreground">RS Amount:</span>
-                                    <span className="font-medium">${watch("rsAmount")}</span>
+                                    <span className="font-medium">{watch("rsAmount")} TND</span>
                                 </div>
                                 <div className="flex justify-between text-sm font-bold">
                                     <span>Net Payable:</span>
-                                    <span className="text-primary">${watch("netPayable")}</span>
+                                    <span className="text-primary">{watch("netPayable")} TND</span>
                                 </div>
                             </div>
                         </div>

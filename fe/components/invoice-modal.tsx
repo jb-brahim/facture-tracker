@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Badge } from "@/components/ui/badge"
 import { SecureImage } from "@/components/secure-image"
 import { format } from "date-fns"
-import { Building2, Calendar, DollarSign, Hash, FileText, Sparkles } from "lucide-react"
+import { Building2, Calendar, Banknote, Hash, FileText, Sparkles } from "lucide-react"
 
 interface InvoiceModalProps {
   invoice: any
@@ -65,10 +65,10 @@ export function InvoiceModal({ invoice, isOpen, onClose }: InvoiceModalProps) {
 
             <div className="space-y-2 p-4 rounded-xl bg-gradient-to-br from-primary/20 to-primary/10 border border-primary/30">
               <div className="flex items-center gap-2 text-sm text-muted-foreground font-medium">
-                <DollarSign className="h-4 w-4 text-primary" />
+                <Banknote className="h-4 w-4 text-primary" />
                 Amount
               </div>
-              <p className="text-2xl font-bold text-primary">${Number(invoice.amount).toLocaleString()}</p>
+              <p className="text-2xl font-bold text-primary">{Number(invoice.amount).toLocaleString()} TND</p>
             </div>
           </div>
 
@@ -80,7 +80,7 @@ export function InvoiceModal({ invoice, isOpen, onClose }: InvoiceModalProps) {
               </div>
               <div className="rounded-2xl overflow-hidden border border-border/50 bg-accent/10 shadow-lg">
                 <SecureImage
-                  src={invoice.imageUrl}
+                  imageId={invoice.imageUrl}
                   alt={`Invoice ${invoice.reference}`}
                   className="w-full h-auto max-h-[600px] object-contain"
                 />

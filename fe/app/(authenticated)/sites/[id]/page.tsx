@@ -5,7 +5,7 @@ import { useParams } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
-import { Building2, MapPin, FileText, Loader2, Calendar, User, DollarSign } from "lucide-react"
+import { Building2, MapPin, FileText, Loader2, Calendar, User, Banknote } from "lucide-react"
 import { format } from "date-fns"
 
 export default function SiteDetailPage() {
@@ -57,7 +57,7 @@ export default function SiteDetailPage() {
                     <CardContent className="p-6">
                         <div className="flex items-center gap-4">
                             <div className="p-3 rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
-                                <DollarSign className="h-6 w-6" />
+                                <Banknote className="h-6 w-6" />
                             </div>
                             <div>
                                 <p className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Total Invested</p>

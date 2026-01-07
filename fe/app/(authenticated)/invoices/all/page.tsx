@@ -139,7 +139,7 @@ export default function MasterInvoicesPage() {
                       <Badge variant="outline" className="text-[9px] px-1 py-0 font-normal">{invoice.supplierReference}</Badge>
                     </TableCell>
                     <TableCell className="py-1 text-right font-bold text-[13px] text-primary">
-                      ${Number(invoice.amount).toLocaleString()}
+                      {Number(invoice.amount).toLocaleString()} <span className="text-[10px] text-muted-foreground">TND</span>
                     </TableCell>
                     <TableCell className="py-1 text-right">
                       <div className="flex justify-end gap-0.5">

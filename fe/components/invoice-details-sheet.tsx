@@ -73,7 +73,7 @@ export function InvoiceDetailsSheet({ invoice, open, onOpenChange }: InvoiceDeta
                         </div>
                         <div className="text-right space-y-1">
                             <p className="text-xs text-muted-foreground uppercase font-semibold">Total Amount</p>
-                            <p className="text-2xl font-bold text-primary">${Number(invoice.amount).toLocaleString()}</p>
+                            <p className="text-2xl font-bold text-primary">{Number(invoice.amount).toLocaleString()} TND</p>
                         </div>
                     </div>
 
@@ -118,20 +118,20 @@ export function InvoiceDetailsSheet({ invoice, open, onOpenChange }: InvoiceDeta
                         <div className="bg-muted/30 p-4 rounded-xl space-y-2 text-sm">
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">Pre-Tax Amount (HT)</span>
-                                <span className="font-medium">${Number(invoice.preTaxAmount || 0).toLocaleString()}</span>
+                                <span className="font-medium">{Number(invoice.preTaxAmount || 0).toLocaleString()} TND</span>
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">VAT ({invoice.vatRate}%)</span>
-                                <span className="font-medium text-red-500">+ ${Number(invoice.vatAmount || 0).toLocaleString()}</span>
+                                <span className="font-medium text-red-500">+ {Number(invoice.vatAmount || 0).toLocaleString()} TND</span>
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">Withholding Tax (RS {invoice.rsRate}%)</span>
-                                <span className="font-medium text-green-600">- ${Number(invoice.rsAmount || 0).toLocaleString()}</span>
+                                <span className="font-medium text-green-600">- {Number(invoice.rsAmount || 0).toLocaleString()} TND</span>
                             </div>
                             <Separator className="my-2" />
                             <div className="flex justify-between font-bold text-base">
                                 <span>Net Payable</span>
-                                <span className="text-primary">${Number(invoice.netPayable || 0).toLocaleString()}</span>
+                                <span className="text-primary">{Number(invoice.netPayable || 0).toLocaleString()} TND</span>
                             </div>
                         </div>
 
