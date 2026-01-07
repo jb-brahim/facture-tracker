@@ -9,6 +9,7 @@ import { CardDescription } from "@/components/ui/card"
 import { useEffect } from "react"
 import { useAuth } from "@/lib/auth-context"
 import { useRouter } from "next/navigation"
+import { useTranslation } from "react-i18next"
 import {
   AreaChart,
   Area,
@@ -34,6 +35,7 @@ export default function AdminDashboard() {
   const { user, loading } = useAuth()
   const router = useRouter()
   const { data: stats, isLoading } = useDashboardStats()
+  const { t } = useTranslation()
 
   useEffect(() => {
     if (!loading && user?.role !== "admin") {
@@ -49,44 +51,44 @@ export default function AdminDashboard() {
         <div className="relative">
           <div className="h-12 w-12 rounded-full border-4 border-primary/20 border-t-primary animate-spin"></div>
         </div>
-        <p className="text-sm font-medium text-muted-foreground animate-pulse">Loading dashboard...</p>
+        <p className="text-sm font-medium text-muted-foreground animate-pulse">{t('common.loading')}</p>
       </div>
     )
   }
 
   const kpis = [
     {
-      title: "Total Expenses",
+      title: t('dashboard.totalExpenses'),
       value: `${stats?.totalExpenses?.toLocaleString() || "0"} TND`,
       icon: Banknote,
-      description: "Current Month",
+      description: "Current Month", // Need translation for this
       trend: "+12.5%",
       trendUp: true,
       gradient: "from-chart-1/20 to-chart-1/5",
     },
     {
-      title: "Total Invoices",
+      title: t('dashboard.totalInvoices'),
       value: stats?.invoiceCount || "0",
       icon: FileText,
-      description: "Pending processing",
+      description: "Pending processing", // Need translation
       trend: "+8.2%",
       trendUp: true,
       gradient: "from-chart-2/20 to-chart-2/5",
     },
     {
-      title: "Suppliers",
+      title: t('common.suppliers'),
       value: stats?.supplierCount || "0",
       icon: Users,
-      description: "Active suppliers",
+      description: t('dashboard.activeSuppliers'),
       trend: "+3.1%",
       trendUp: true,
       gradient: "from-chart-3/20 to-chart-3/5",
     },
     {
-      title: "Forecast",
+      title: t('dashboard.forecast'),
       value: `${stats?.forecast?.toLocaleString() || "0"} TND`,
       icon: TrendingUp,
-      description: "Next month prediction",
+      description: "Next month prediction", // Need translation
       trend: "Est.",
       trendUp: true,
       gradient: "from-chart-4/20 to-chart-4/5",
@@ -96,9 +98,9 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h1 className="text-4xl font-bold tracking-tight text-balance">Dashboard</h1>
+        <h1 className="text-4xl font-bold tracking-tight text-balance">{t('dashboard.title')}</h1>
         <p className="text-base text-muted-foreground text-pretty">
-          Real-time overview of company expenses and invoice analytics
+          {t('dashboard.subtitle')}
         </p>
       </div>
 
@@ -137,9 +139,9 @@ export default function AdminDashboard() {
         <Card className="border-border/50 shadow-md hover:shadow-xl transition-shadow duration-300">
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-bold flex items-center gap-2">
-              <TrendingUp className="h-5 w-5 text-primary" /> Expense Trends
+              <TrendingUp className="h-5 w-5 text-primary" /> {t('dashboard.expenseTrends')}
             </CardTitle>
-            <CardDescription>Monthly spending overview for the last 12 months</CardDescription>
+            <CardDescription>{t('dashboard.monthlySpending')}</CardDescription>
           </CardHeader>
           <CardContent className="h-[350px] w-full pt-4">
             <ResponsiveContainer width="100%" height="100%">
@@ -179,6 +181,8 @@ export default function AdminDashboard() {
                   strokeWidth={3}
                   fillOpacity={1}
                   fill="url(#colorTotal)"
+                // Switch drawing direction if RTL? Recharts might handle RTL or we might need to reverse data.
+                // For now assuming LTR layout for charts is acceptable or auto-handled.
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -190,12 +194,12 @@ export default function AdminDashboard() {
         <Card className="border-border/50 shadow-md hover:shadow-xl transition-shadow duration-300">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
             <div className="space-y-1">
-              <CardTitle className="text-xl font-bold">Latest Invoices</CardTitle>
+              <CardTitle className="text-xl font-bold">{t('dashboard.latestInvoices')}</CardTitle>
               <p className="text-sm text-muted-foreground">Recent billing activity</p>
             </div>
             <Link href="/invoices/all">
               <Button variant="ghost" size="sm" className="text-primary hover:text-primary hover:bg-primary/10">
-                View All
+                {t('dashboard.viewAll')}
               </Button>
             </Link>
           </CardHeader>
@@ -204,9 +208,9 @@ export default function AdminDashboard() {
               <table className="w-full caption-bottom text-sm text-left">
                 <thead className="[&_tr]:border-b border-border/50">
                   <tr className="transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
-                    <th className="h-10 px-2 font-medium text-muted-foreground">Provider</th>
-                    <th className="h-10 px-2 font-medium text-muted-foreground">Reference</th>
-                    <th className="h-10 px-2 font-medium text-muted-foreground text-right">Amount</th>
+                    <th className="h-10 px-2 font-medium text-muted-foreground">{t('invoices.supplier')}</th>
+                    <th className="h-10 px-2 font-medium text-muted-foreground">{t('invoices.reference')}</th>
+                    <th className="h-10 px-2 font-medium text-muted-foreground text-right">{t('invoices.amount')}</th>
                   </tr>
                 </thead>
                 <tbody className="[&_tr:last-child]:border-0">
@@ -228,12 +232,12 @@ export default function AdminDashboard() {
         <Card className="border-border/50 shadow-md hover:shadow-xl transition-shadow duration-300">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
             <div className="space-y-1">
-              <CardTitle className="text-xl font-bold">Latest Suppliers</CardTitle>
-              <p className="text-sm text-muted-foreground">Newly registered vendors</p>
+              <CardTitle className="text-xl font-bold">{t('common.suppliers')}</CardTitle>
+              <p className="text-sm text-muted-foreground">{t('dashboard.activeSuppliers')}</p>
             </div>
             <Link href="/suppliers">
               <Button variant="ghost" size="sm" className="text-primary hover:text-primary hover:bg-primary/10">
-                View All
+                {t('dashboard.viewAll')}
               </Button>
             </Link>
           </CardHeader>

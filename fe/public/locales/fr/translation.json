@@ -1,0 +1,45 @@
+{
+    "common": {
+        "dashboard": "Tableau de bord",
+        "invoices": "Factures",
+        "suppliers": "Fournisseurs",
+        "settings": "Paramètres",
+        "logout": "Déconnexion",
+        "back": "Retour",
+        "loading": "Chargement...",
+        "language": "Langue",
+        "theme": "Thème",
+        "accountant": "Comptable",
+        "admin": "Administrateur",
+        "profile": "Profil"
+    },
+    "dashboard": {
+        "title": "Tableau de bord",
+        "subtitle": "Aperçu en temps réel des dépenses et analyses des factures",
+        "totalExpenses": "Dépenses Totales",
+        "totalInvoices": "Total Factures",
+        "activeSuppliers": "Fournisseurs Actifs",
+        "forecast": "Prévisions",
+        "latestInvoices": "Dernières Factures",
+        "viewAll": "Voir Tout",
+        "expenseTrends": "Tendances des Dépenses",
+        "monthlySpending": "Aperçu des dépenses mensuelles sur 12 mois"
+    },
+    "invoices": {
+        "myInvoices": "Mes Factures",
+        "allInvoices": "Toutes les Factures",
+        "newInvoice": "Nouvelle Facture",
+        "searchPlaceholder": "Rechercher par fournisseur, référence...",
+        "date": "Date",
+        "supplier": "Fournisseur",
+        "reference": "Référence",
+        "amount": "Montant",
+        "actions": "Actions",
+        "status": "Statut",
+        "pending": "En attente",
+        "approved": "Approuvé",
+        "rejected": "Rejeté",
+        "upload": "Télécharger la Facture",
+        "scan": "Scanner & Remplir Auto"
+    }
+}

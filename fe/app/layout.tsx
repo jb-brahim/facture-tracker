@@ -8,6 +8,7 @@ import { Toaster } from "react-hot-toast"
 import { QueryProvider } from "@/components/query-provider"
 import { ThemeProvider } from "@/components/theme-provider"
 import { PWARegistration } from "@/components/pwa-registration"
+import { I18nProvider } from "@/components/i18n-provider"
 
 const _geist = Geist({ subsets: ["latin"] })
 const _geistMono = Geist_Mono({ subsets: ["latin"] })
@@ -42,11 +43,13 @@ export default function RootLayout({
       <body className={`font-sans antialiased`}>
         <QueryProvider>
           <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-            <AuthProvider>
-              <PWARegistration />
-              {children}
-              <Toaster position="top-right" />
-            </AuthProvider>
+            <I18nProvider>
+              <AuthProvider>
+                <PWARegistration />
+                {children}
+                <Toaster position="top-right" />
+              </AuthProvider>
+            </I18nProvider>
           </ThemeProvider>
         </QueryProvider>
         <Analytics />

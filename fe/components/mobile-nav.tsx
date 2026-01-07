@@ -1,5 +1,3 @@
-"use client"
-
 import { FileText, LayoutDashboard, PlusCircle, Users, Menu, Sparkles } from "lucide-react"
 import { useAuth } from "@/lib/auth-context"
 import { usePathname } from "next/navigation"
@@ -7,21 +5,23 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 
 export function MobileNav() {
   const { user } = useAuth()
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
+  const { t } = useTranslation()
 
   const accountantLinks = [
-    { href: "/invoices", label: "My Invoices", icon: FileText },
-    { href: "/invoices/new", label: "New Invoice", icon: PlusCircle },
+    { href: "/invoices", label: t("invoices.myInvoices"), icon: FileText },
+    { href: "/invoices/new", label: t("invoices.newInvoice"), icon: PlusCircle },
   ]
 
   const adminLinks = [
-    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/invoices/all", label: "All Invoices", icon: FileText },
-    { href: "/suppliers", label: "Suppliers", icon: Users },
+    { href: "/dashboard", label: t("common.dashboard"), icon: LayoutDashboard },
+    { href: "/invoices/all", label: t("invoices.allInvoices"), icon: FileText },
+    { href: "/suppliers", label: t("common.suppliers"), icon: Users },
   ]
 
   const links = user?.role === "admin" ? adminLinks : accountantLinks
@@ -46,7 +46,9 @@ export function MobileNav() {
           </SheetTitle>
         </SheetHeader>
         <nav className="flex flex-col gap-1 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground px-3 mb-2">Navigation</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground px-3 mb-2">
+            {t("common.dashboard")}
+          </p>
           {links.map((link) => {
             const isActive = pathname === link.href
             return (
@@ -54,9 +56,8 @@ export function MobileNav() {
                 key={link.href}
                 href={link.href}
                 onClick={() => setOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition-all duration-200 ${
-                  isActive ? "bg-primary/10 text-primary shadow-sm" : "text-foreground hover:bg-accent/50"
-                }`}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition-all duration-200 ${isActive ? "bg-primary/10 text-primary shadow-sm" : "text-foreground hover:bg-accent/50"
+                  }`}
               >
                 <link.icon className="h-4 w-4" />
                 <span>{link.label}</span>

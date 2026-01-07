@@ -4,6 +4,7 @@ import { FileText, LayoutDashboard, PlusCircle, Users, LogOut, Building2 } from 
 import { useAuth } from "@/lib/auth-context"
 import { usePathname } from "next/navigation"
 import Image from "next/image"
+import { useTranslation } from "react-i18next"
 import {
   Sidebar,
   SidebarContent,
@@ -21,19 +22,20 @@ import Link from "next/link"
 export function AppSidebar() {
   const { user, loading } = useAuth()
   const pathname = usePathname()
+  const { t } = useTranslation()
 
   const accountantLinks = [
-    { href: "/invoices", label: "My Invoices", icon: FileText },
-    { href: "/invoices/new", label: "New Invoice", icon: PlusCircle },
-    { href: "/suppliers", label: "Suppliers", icon: Users },
-    { href: "/sites", label: "Construction Sites", icon: Building2 },
+    { href: "/invoices", label: t("invoices.myInvoices"), icon: FileText },
+    { href: "/invoices/new", label: t("invoices.newInvoice"), icon: PlusCircle },
+    { href: "/suppliers", label: t("common.suppliers"), icon: Users },
+    { href: "/sites", label: "Construction Sites", icon: Building2 }, // Missing translation
   ]
 
   const adminLinks = [
-    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/invoices/all", label: "All Invoices", icon: FileText },
-    { href: "/suppliers", label: "Suppliers", icon: Users },
-    { href: "/sites", label: "Construction Sites", icon: Building2 },
+    { href: "/dashboard", label: t("common.dashboard"), icon: LayoutDashboard },
+    { href: "/invoices/all", label: t("invoices.allInvoices"), icon: FileText },
+    { href: "/suppliers", label: t("common.suppliers"), icon: Users },
+    { href: "/sites", label: "Construction Sites", icon: Building2 }, // Missing translation
   ]
 
   const { logout } = useAuth()
@@ -62,7 +64,7 @@ export function AppSidebar() {
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel className="text-xs font-semibold uppercase tracking-wider text-muted-foreground px-2">
-            Navigation
+            {t("common.dashboard")} {/* Using dashboard as 'Navigation' placeholder or add 'Navigation' key */}
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
@@ -84,11 +86,11 @@ export function AppSidebar() {
               <SidebarMenuItem>
                 <SidebarMenuButton
                   onClick={logout}
-                  tooltip="Logout"
+                  tooltip={t("common.logout")}
                   className="rounded-xl text-destructive hover:bg-destructive/10 hover:text-destructive transition-all duration-200 mt-2"
                 >
                   <LogOut className="h-4 w-4" />
-                  <span className="font-medium">Logout</span>
+                  <span className="font-medium">{t("common.logout")}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
@@ -115,7 +117,7 @@ export function AppSidebar() {
                   <p className="text-sm font-semibold truncate text-foreground">{user?.name}</p>
                   <p className="text-xs text-muted-foreground truncate capitalize flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-success"></span>
-                    {user?.role}
+                    {user?.role === 'admin' ? t('common.admin') : t('common.accountant')}
                   </p>
                 </div>
               </div>

@@ -20,6 +20,7 @@ import {
 import { InvoiceDetailsSheet } from "@/components/invoice-details-sheet"
 import { UpdateInvoiceDialog } from "@/components/update-invoice-dialog"
 import { toast } from "react-hot-toast"
+import { useTranslation } from "react-i18next"
 
 export default function MyInvoicesPage() {
   const { user, loading } = useAuth()
@@ -30,6 +31,7 @@ export default function MyInvoicesPage() {
   const [isUpdateOpen, setIsUpdateOpen] = useState(false)
   const { data: invoices, isLoading } = useInvoices()
   const deleteInvoice = useDeleteInvoice()
+  const { t } = useTranslation()
 
   useEffect(() => {
     if (!loading && user?.role !== "accountant") {
@@ -70,7 +72,7 @@ export default function MyInvoicesPage() {
     <div className="space-y-6">
       <div className="flex justify-between items-end">
         <div className="space-y-2">
-          <h1 className="text-4xl font-bold tracking-tight text-balance">My Invoices</h1>
+          <h1 className="text-4xl font-bold tracking-tight text-balance">{t('invoices.myInvoices')}</h1>
           <p className="text-base text-muted-foreground text-pretty">Track and manage your submitted invoice records</p>
         </div>
       </div>
@@ -78,7 +80,7 @@ export default function MyInvoicesPage() {
       <div className="relative max-w-md">
         <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder="Search reference or supplier..."
+          placeholder={t('invoices.searchPlaceholder')}
           className="pl-11 h-11 rounded-xl border-border/50 bg-background/50"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -90,7 +92,7 @@ export default function MyInvoicesPage() {
           {isLoading ? (
             <div className="flex flex-col justify-center items-center py-24 gap-3">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              <p className="text-sm font-medium text-muted-foreground animate-pulse">Loading invoices...</p>
+              <p className="text-sm font-medium text-muted-foreground animate-pulse">{t('common.loading')}</p>
             </div>
           ) : filteredInvoices?.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-24 text-center">
@@ -105,11 +107,11 @@ export default function MyInvoicesPage() {
               <Table>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent border-border/50">
-                    <TableHead className="w-[100px] h-10 py-2">Date</TableHead>
-                    <TableHead className="h-10 py-2">Supplier</TableHead>
-                    <TableHead className="w-[120px] h-10 py-2 text-center">Reference</TableHead>
-                    <TableHead className="w-[110px] h-10 py-2 text-right">Amount</TableHead>
-                    <TableHead className="w-[90px] h-10 py-2 text-right">Actions</TableHead>
+                    <TableHead className="w-[100px] h-10 py-2">{t('invoices.date')}</TableHead>
+                    <TableHead className="h-10 py-2">{t('invoices.supplier')}</TableHead>
+                    <TableHead className="w-[120px] h-10 py-2 text-center">{t('invoices.reference')}</TableHead>
+                    <TableHead className="w-[110px] h-10 py-2 text-right">{t('invoices.amount')}</TableHead>
+                    <TableHead className="w-[90px] h-10 py-2 text-right">{t('invoices.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

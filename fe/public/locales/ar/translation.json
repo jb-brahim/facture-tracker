@@ -1,0 +1,45 @@
+{
+    "common": {
+        "dashboard": "لوحة القيادة",
+        "invoices": "الفواتير",
+        "suppliers": "الموردين",
+        "settings": "الإعدادات",
+        "logout": "تسجيل الخروج",
+        "back": "رجوع",
+        "loading": "جار التحميل...",
+        "language": "اللغة",
+        "theme": "المظهر",
+        "accountant": "محاسب",
+        "admin": "مدير",
+        "profile": "الملف الشخصي"
+    },
+    "dashboard": {
+        "title": "لوحة القيادة",
+        "subtitle": "نظرة عامة فورية على نفقات الشركة وتحليلات الفواتير",
+        "totalExpenses": "إجمالي المصروفات",
+        "totalInvoices": "إجمالي الفواتير",
+        "activeSuppliers": "الموردين النشطين",
+        "forecast": "التوقعات",
+        "latestInvoices": "أحدث الفواتير",
+        "viewAll": "عرض الكل",
+        "expenseTrends": "اتجاهات المصروفات",
+        "monthlySpending": "نظرة عامة على الإنفاق الشهري لآخر 12 شهرًا"
+    },
+    "invoices": {
+        "myInvoices": "فواتيري",
+        "allInvoices": "جميع الفواتير",
+        "newInvoice": "فاتورة جديدة",
+        "searchPlaceholder": "البحث عن طريق المورد، المرجع...",
+        "date": "التاريخ",
+        "supplier": "المورد",
+        "reference": "المرجع",
+        "amount": "المبلغ",
+        "actions": "إجراءات",
+        "status": "الحالة",
+        "pending": "قيد الانتظار",
+        "approved": "مقبول",
+        "rejected": "مرفوض",
+        "upload": "تحميل الفاتورة",
+        "scan": "مسح وتعبئة تلقائية"
+    }
+}

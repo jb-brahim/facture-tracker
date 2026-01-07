@@ -9,6 +9,7 @@ import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/s
 import { LogOut, ArrowLeft } from "lucide-react"
 import { ModeToggle } from "@/components/mode-toggle"
 import { Notifications } from "@/components/notifications"
+import { LanguageSwitcher } from "@/components/language-switcher"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import Image from "next/image"
@@ -79,6 +80,7 @@ export default function AuthenticatedLayout({ children }: { children: React.Reac
             )}
 
             <div className="flex items-center gap-1 border-l border-border/50 pl-2">
+              <LanguageSwitcher />
               <ModeToggle />
               <Notifications />
             </div>

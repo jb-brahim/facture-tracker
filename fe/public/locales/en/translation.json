@@ -1,0 +1,45 @@
+{
+    "common": {
+        "dashboard": "Dashboard",
+        "invoices": "Invoices",
+        "suppliers": "Suppliers",
+        "settings": "Settings",
+        "logout": "Logout",
+        "back": "Back",
+        "loading": "Loading...",
+        "language": "Language",
+        "theme": "Theme",
+        "accountant": "Accountant",
+        "admin": "Admin",
+        "profile": "Profile"
+    },
+    "dashboard": {
+        "title": "Dashboard",
+        "subtitle": "Real-time overview of company expenses and invoice analytics",
+        "totalExpenses": "Total Expenses",
+        "totalInvoices": "Total Invoices",
+        "activeSuppliers": "Active Suppliers",
+        "forecast": "Forecast",
+        "latestInvoices": "Latest Invoices",
+        "viewAll": "View All",
+        "expenseTrends": "Expense Trends",
+        "monthlySpending": "Monthly spending overview for the last 12 months"
+    },
+    "invoices": {
+        "myInvoices": "My Invoices",
+        "allInvoices": "All Invoices",
+        "newInvoice": "New Invoice",
+        "searchPlaceholder": "Search by supplier, reference...",
+        "date": "Date",
+        "supplier": "Supplier",
+        "reference": "Reference",
+        "amount": "Amount",
+        "actions": "Actions",
+        "status": "Status",
+        "pending": "Pending",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "upload": "Upload Invoice",
+        "scan": "Scan & Fill Automatically"
+    }
+}

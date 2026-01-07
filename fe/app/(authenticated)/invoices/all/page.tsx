@@ -14,12 +14,14 @@ import { InvoiceDetailsSheet } from "@/components/invoice-details-sheet"
 import api from "@/lib/api"
 import * as XLSX from "xlsx"
 import { toast } from "react-hot-toast"
+import { useTranslation } from "react-i18next"
 
 export default function MasterInvoicesPage() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState("")
   const [selectedInvoice, setSelectedInvoice] = useState<any>(null)
   const [isDetailsOpen, setIsDetailsOpen] = useState(false)
+  const { t } = useTranslation()
 
   const { data, isLoading } = useAllInvoices({ page, limit: 10, search })
 
@@ -79,7 +81,7 @@ export default function MasterInvoicesPage() {
     <div className="space-y-6">
       <div className="flex justify-between items-end">
         <div>
-          <h1 className="text-3xl font-bold">Master Invoice List</h1>
+          <h1 className="text-3xl font-bold">{t('invoices.allInvoices')}</h1>
           <p className="text-muted-foreground">View and manage all uploaded invoices across the organization</p>
         </div>
         <div className="flex gap-2">
@@ -92,7 +94,7 @@ export default function MasterInvoicesPage() {
       <div className="relative max-w-md">
         <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder="Search by supplier, reference, amount or date..."
+          placeholder={t('invoices.searchPlaceholder')}
           className="pl-11 h-11 rounded-xl border-border/50 bg-background/50"
           value={search}
           onChange={(e) => {
@@ -113,11 +115,11 @@ export default function MasterInvoicesPage() {
               <TableHeader>
                 <TableRow className="h-10 py-2">
                   <TableHead className="w-[60px] h-10 py-2">Preview</TableHead>
-                  <TableHead className="w-[90px] h-10 py-2">Date</TableHead>
-                  <TableHead className="h-10 py-2">Supplier</TableHead>
-                  <TableHead className="w-[110px] h-10 py-2">Reference</TableHead>
-                  <TableHead className="w-[100px] h-10 py-2 text-right">Amount</TableHead>
-                  <TableHead className="w-[80px] h-10 py-2 text-right">Actions</TableHead>
+                  <TableHead className="w-[90px] h-10 py-2">{t('invoices.date')}</TableHead>
+                  <TableHead className="h-10 py-2">{t('invoices.supplier')}</TableHead>
+                  <TableHead className="w-[110px] h-10 py-2">{t('invoices.reference')}</TableHead>
+                  <TableHead className="w-[100px] h-10 py-2 text-right">{t('invoices.amount')}</TableHead>
+                  <TableHead className="w-[80px] h-10 py-2 text-right">{t('invoices.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
