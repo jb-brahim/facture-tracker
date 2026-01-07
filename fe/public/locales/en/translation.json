@@ -4,6 +4,22 @@
         "invoices": "Invoices",
         "suppliers": "Suppliers",
         "settings": "Settings",
+        "settingsPage": {
+            "title": "Account Settings",
+            "subtitle": "Manage administrator and accountant credentials",
+            "accessDenied": "Access Denied",
+            "accessDeniedMsg": "Only administrators can access this page.",
+            "return": "Return to Dashboard",
+            "account": "Account",
+            "updateDesc": "Update name, email, and password",
+            "name": "Full Name",
+            "email": "Email Address",
+            "password": "New Password (leave blank to keep current)",
+            "save": "Saving...",
+            "update": "Update",
+            "success": "User updated successfully",
+            "error": "Failed to update user"
+        },
         "logout": "Logout",
         "back": "Back",
         "loading": "Loading...",
@@ -11,7 +27,8 @@
         "theme": "Theme",
         "accountant": "Accountant",
         "admin": "Admin",
-        "profile": "Profile"
+        "profile": "Profile",
+        "cancel": "Cancel"
     },
     "dashboard": {
         "title": "Dashboard",
@@ -40,7 +57,33 @@
         "approved": "Approved",
         "rejected": "Rejected",
         "upload": "Upload Invoice",
-        "scan": "Scan & Fill Automatically"
+        "scan": "Scan & Fill Automatically",
+        "new": {
+            "title": "New Invoice",
+            "subtitle": "Record a new supplier invoice",
+            "cardTitle": "Invoice Details",
+            "cardDescription": "Fill in the invoice information",
+            "generalInfo": "General Info",
+            "selectSupplier": "Select Supplier",
+            "newSupplier": "New Supplier",
+            "site": "Construction Site (Optional)",
+            "newSite": "New Site",
+            "selectSite": "Select Project Site",
+            "financial": "Financial Details (HT/TVA/RS)",
+            "ht": "Montant HT",
+            "vatRate": "Taux TVA (%)",
+            "vatAmount": "Montant TVA",
+            "totalTtc": "Total TTC (Amount)",
+            "rsRate": "Taux RS (%)",
+            "rsAmount": "Montant RS",
+            "netPayable": "Net Payable",
+            "document": "Invoice Document (Optional)",
+            "uploadPlaceholder": "Click to upload or drag and drop",
+            "scanning": "Scanning Invoice...",
+            "remove": "Remove",
+            "submit": "Submit Invoice",
+            "submitting": "Creating..."
+        }
     },
     "suppliers": {
         "title": "Suppliers",
@@ -61,6 +104,49 @@
         "createButton": "Create Supplier"
     },
     "sites": {
-        "title": "Construction Sites"
+        "title": "Construction Sites",
+        "subtitle": "Manage and track expenses for each project",
+        "addSite": "Add New Site",
+        "emptyTitle": "No sites yet",
+        "emptyDescriptionAccountant": "Start by adding your first project site to organize your invoices.",
+        "emptyDescription": "No construction sites have been created yet.",
+        "project": "Project Name",
+        "location": "Location",
+        "status": "Status",
+        "invoices": "Invoices",
+        "expenses": "Total Expenses",
+        "actions": "Actions",
+        "details": "Details",
+        "deleteTitle": "Are you sure?",
+        "deleteDescription": "This action cannot be undone. This will permanently delete the construction site and all its history.",
+        "deleteConfirm": "Delete Site",
+        "createTitle": "Add Construction Site",
+        "createDescription": "Create a new project site to organize your invoices.",
+        "name": "Site Name",
+        "namePlaceholder": "e.g., Central Park Towers",
+        "locationPlaceholder": "e.g., Downtown District",
+        "desc": "Description (Optional)",
+        "descPlaceholder": "Project details...",
+        "submit": "Create Site"
+    },
+    "details": {
+        "title": "Invoice Details",
+        "breakdown": "Full breakdown of invoice {{ref}}",
+        "status": "Status",
+        "totalAmount": "Total Amount",
+        "financialBreakdown": "Financial Breakdown (Tej)",
+        "preTax": "Pre-Tax Amount (HT)",
+        "vat": "VAT",
+        "withholding": "Withholding Tax (RS {{rate}}%)",
+        "netPayable": "Net Payable",
+        "downloadCertificate": "Download RS Certificate",
+        "documentPreview": "Document Preview"
+    },
+    "update": {
+        "title": "Update Invoice",
+        "description": "Modify invoice details. Supplier balances will be updated automatically.",
+        "save": "Save Changes",
+        "calculations": "Calculations",
+        "totalTTC": "Total TTC"
     }
 }

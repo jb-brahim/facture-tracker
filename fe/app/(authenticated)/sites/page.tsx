@@ -12,6 +12,7 @@ import { CreateSiteDialog } from "@/components/create-site-dialog"
 import Link from "next/link"
 import { useDeleteSite } from "@/hooks/use-sites"
 import { toast } from "react-hot-toast"
+import { useTranslation } from "react-i18next"
 import {
     AlertDialog,
     AlertDialogAction,
@@ -28,6 +29,7 @@ export default function SitesPage() {
     const { user } = useAuth()
     const { data: sites, isLoading } = useSites()
     const deleteSite = useDeleteSite()
+    const { t } = useTranslation()
 
     const handleDelete = async (id: string) => {
         try {
@@ -50,14 +52,14 @@ export default function SitesPage() {
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Construction Sites</h1>
-                    <p className="text-muted-foreground">Manage and track expenses for each project</p>
+                    <h1 className="text-3xl font-bold tracking-tight">{t('sites.title')}</h1>
+                    <p className="text-muted-foreground">{t('sites.subtitle')}</p>
                 </div>
                 {user?.role === "accountant" && (
                     <CreateSiteDialog
                         trigger={
                             <Button className="rounded-xl shadow-lg shadow-primary/20 transition-all hover:shadow-xl hover:shadow-primary/30">
-                                <Plus className="mr-2 h-4 w-4" /> Add New Site
+                                <Plus className="mr-2 h-4 w-4" /> {t('sites.addSite')}
                             </Button>
                         }
                     />
@@ -71,23 +73,23 @@ export default function SitesPage() {
                             <div className="mb-4 rounded-3xl bg-primary/5 p-6 ring-1 ring-primary/10">
                                 <Building2 className="h-12 w-12 text-primary/40" />
                             </div>
-                            <h3 className="text-xl font-bold">No sites yet</h3>
+                            <h3 className="text-xl font-bold">{t('sites.emptyTitle')}</h3>
                             <p className="mt-2 max-w-xs text-muted-foreground">
                                 {user?.role === "accountant"
-                                    ? "Start by adding your first project site to organize your invoices."
-                                    : "No construction sites have been created yet."}
+                                    ? t('sites.emptyDescriptionAccountant')
+                                    : t('sites.emptyDescription')}
                             </p>
                         </div>
                     ) : (
                         <Table>
                             <TableHeader className="bg-accent/30">
                                 <TableRow className="hover:bg-transparent border-border/50">
-                                    <TableHead className="font-bold h-12">Project Name</TableHead>
-                                    <TableHead className="font-bold h-12">Location</TableHead>
-                                    <TableHead className="font-bold h-12 text-center">Status</TableHead>
-                                    <TableHead className="font-bold h-12 text-right">Invoices</TableHead>
-                                    <TableHead className="font-bold h-12 text-right">Total Expenses</TableHead>
-                                    <TableHead className="font-bold h-12 text-right">Actions</TableHead>
+                                    <TableHead className="font-bold h-12">{t('sites.project')}</TableHead>
+                                    <TableHead className="font-bold h-12">{t('sites.location')}</TableHead>
+                                    <TableHead className="font-bold h-12 text-center">{t('sites.status')}</TableHead>
+                                    <TableHead className="font-bold h-12 text-right">{t('sites.invoices')}</TableHead>
+                                    <TableHead className="font-bold h-12 text-right">{t('sites.expenses')}</TableHead>
+                                    <TableHead className="font-bold h-12 text-right">{t('sites.actions')}</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -128,7 +130,7 @@ export default function SitesPage() {
                                             <div className="flex justify-end gap-2">
                                                 <Button variant="ghost" size="sm" asChild className="rounded-xl hover:bg-primary hover:text-primary-foreground group/btn transition-all">
                                                     <Link href={`/sites/${site._id}`} className="flex items-center gap-2">
-                                                        Details
+                                                        {t('sites.details')}
                                                         <ArrowRight className="h-4 w-4 transition-transform group-hover/btn:translate-x-1" />
                                                     </Link>
                                                 </Button>
@@ -141,19 +143,18 @@ export default function SitesPage() {
                                                         </AlertDialogTrigger>
                                                         <AlertDialogContent className="rounded-3xl border-border/50">
                                                             <AlertDialogHeader>
-                                                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                                <AlertDialogTitle>{t('sites.deleteTitle')}</AlertDialogTitle>
                                                                 <AlertDialogDescription>
-                                                                    This action cannot be undone. This will permanently delete the
-                                                                    construction site and all its history.
+                                                                    {t('sites.deleteDescription')}
                                                                 </AlertDialogDescription>
                                                             </AlertDialogHeader>
                                                             <AlertDialogFooter>
-                                                                <AlertDialogCancel className="rounded-xl">Cancel</AlertDialogCancel>
+                                                                <AlertDialogCancel className="rounded-xl">{t('sites.delete.cancel')}</AlertDialogCancel>
                                                                 <AlertDialogAction
                                                                     onClick={() => handleDelete(site._id)}
                                                                     className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
                                                                 >
-                                                                    Delete Site
+                                                                    {t('sites.deleteConfirm')}
                                                                 </AlertDialogAction>
                                                             </AlertDialogFooter>
                                                         </AlertDialogContent>

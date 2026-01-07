@@ -1,5 +1,7 @@
 "use client"
 
+
+import { useTranslation } from "react-i18next"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Badge } from "@/components/ui/badge"
 import { SecureImage } from "@/components/secure-image"
@@ -13,6 +15,7 @@ interface InvoiceModalProps {
 }
 
 export function InvoiceModal({ invoice, isOpen, onClose }: InvoiceModalProps) {
+  const { t } = useTranslation()
   if (!invoice) return null
 
   return (
@@ -20,7 +23,7 @@ export function InvoiceModal({ invoice, isOpen, onClose }: InvoiceModalProps) {
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl border-border/50">
         <DialogHeader className="space-y-3 pb-4">
           <div className="flex items-start justify-between gap-4">
-            <DialogTitle className="text-3xl font-bold text-balance flex-1">Invoice Details</DialogTitle>
+            <DialogTitle className="text-3xl font-bold text-balance flex-1">{t('details.title')}</DialogTitle>
             <Badge
               variant={invoice.status === "approved" ? "default" : "secondary"}
               className="rounded-xl px-3 py-1.5 font-semibold text-sm"
@@ -28,10 +31,10 @@ export function InvoiceModal({ invoice, isOpen, onClose }: InvoiceModalProps) {
               {invoice.status === "approved" ? (
                 <span className="flex items-center gap-1.5">
                   <Sparkles className="h-3.5 w-3.5" />
-                  Approved
+                  {t('invoices.approved')}
                 </span>
               ) : (
-                "Pending"
+                t('invoices.pending')
               )}
             </Badge>
           </div>
@@ -42,7 +45,7 @@ export function InvoiceModal({ invoice, isOpen, onClose }: InvoiceModalProps) {
             <div className="space-y-2 p-4 rounded-xl bg-accent/20 border border-border/50">
               <div className="flex items-center gap-2 text-sm text-muted-foreground font-medium">
                 <Building2 className="h-4 w-4 text-primary" />
-                Supplier
+                {t('invoices.supplier')}
               </div>
               <p className="text-lg font-bold">{invoice.supplierName}</p>
             </div>
@@ -50,7 +53,7 @@ export function InvoiceModal({ invoice, isOpen, onClose }: InvoiceModalProps) {
             <div className="space-y-2 p-4 rounded-xl bg-accent/20 border border-border/50">
               <div className="flex items-center gap-2 text-sm text-muted-foreground font-medium">
                 <Calendar className="h-4 w-4 text-primary" />
-                Date
+                {t('invoices.date')}
               </div>
               <p className="text-lg font-bold">{format(new Date(invoice.date), "MMMM d, yyyy")}</p>
             </div>
@@ -58,7 +61,7 @@ export function InvoiceModal({ invoice, isOpen, onClose }: InvoiceModalProps) {
             <div className="space-y-2 p-4 rounded-xl bg-accent/20 border border-border/50">
               <div className="flex items-center gap-2 text-sm text-muted-foreground font-medium">
                 <Hash className="h-4 w-4 text-primary" />
-                Reference
+                {t('invoices.reference')}
               </div>
               <p className="text-lg font-bold font-mono">{invoice.reference}</p>
             </div>
@@ -66,7 +69,7 @@ export function InvoiceModal({ invoice, isOpen, onClose }: InvoiceModalProps) {
             <div className="space-y-2 p-4 rounded-xl bg-gradient-to-br from-primary/20 to-primary/10 border border-primary/30">
               <div className="flex items-center gap-2 text-sm text-muted-foreground font-medium">
                 <Banknote className="h-4 w-4 text-primary" />
-                Amount
+                {t('invoices.amount')}
               </div>
               <p className="text-2xl font-bold text-primary">{Number(invoice.amount).toLocaleString()} TND</p>
             </div>
@@ -76,7 +79,7 @@ export function InvoiceModal({ invoice, isOpen, onClose }: InvoiceModalProps) {
             <div className="space-y-3">
               <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
                 <FileText className="h-4 w-4 text-primary" />
-                Document Preview
+                {t('details.documentPreview')}
               </div>
               <div className="rounded-2xl overflow-hidden border border-border/50 bg-accent/10 shadow-lg">
                 <SecureImage

@@ -16,6 +16,7 @@ import { useState } from "react"
 import api from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { toast } from "react-hot-toast"
+import { useTranslation } from "react-i18next"
 
 interface InvoiceDetailsSheetProps {
     invoice: any
@@ -25,6 +26,8 @@ interface InvoiceDetailsSheetProps {
 
 export function InvoiceDetailsSheet({ invoice, open, onOpenChange }: InvoiceDetailsSheetProps) {
     const [isDownloading, setIsDownloading] = useState(false)
+    const { t } = useTranslation()
+
     if (!invoice) return null
 
     const handleDownloadRS = async () => {
@@ -55,10 +58,10 @@ export function InvoiceDetailsSheet({ invoice, open, onOpenChange }: InvoiceDeta
                 <SheetHeader className="pb-6">
                     <SheetTitle className="flex items-center gap-2 text-2xl font-bold">
                         <FileText className="h-6 w-6 text-primary" />
-                        Invoice Details
+                        {t('details.title')}
                     </SheetTitle>
                     <SheetDescription>
-                        Full breakdown of invoice {invoice.supplierReference}
+                        {t('details.breakdown', { ref: invoice.supplierReference })}
                     </SheetDescription>
                 </SheetHeader>
 
@@ -66,13 +69,13 @@ export function InvoiceDetailsSheet({ invoice, open, onOpenChange }: InvoiceDeta
                     {/* Status and Amount */}
                     <div className="flex justify-between items-center p-4 bg-accent/50 rounded-xl">
                         <div className="space-y-1">
-                            <p className="text-xs text-muted-foreground uppercase font-semibold">Status</p>
+                            <p className="text-xs text-muted-foreground uppercase font-semibold">{t('details.status')}</p>
                             <Badge variant={invoice.status === "approved" ? "default" : "secondary"}>
-                                {invoice.status || "Pending"}
+                                {invoice.status === "approved" ? t('invoices.approved') : invoice.status === "rejected" ? t('invoices.rejected') : t('invoices.pending')}
                             </Badge>
                         </div>
                         <div className="text-right space-y-1">
-                            <p className="text-xs text-muted-foreground uppercase font-semibold">Total Amount</p>
+                            <p className="text-xs text-muted-foreground uppercase font-semibold">{t('details.totalAmount')}</p>
                             <p className="text-2xl font-bold text-primary">{Number(invoice.amount).toLocaleString()} TND</p>
                         </div>
                     </div>
@@ -84,7 +87,7 @@ export function InvoiceDetailsSheet({ invoice, open, onOpenChange }: InvoiceDeta
                         <div className="space-y-1">
                             <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                 <Calendar className="h-3 w-3" />
-                                Date
+                                {t('invoices.date')}
                             </div>
                             <p className="font-medium">
                                 {invoice.invoiceDate ? format(new Date(invoice.invoiceDate), "PPP") : "N/A"}
@@ -93,16 +96,16 @@ export function InvoiceDetailsSheet({ invoice, open, onOpenChange }: InvoiceDeta
                         <div className="space-y-1">
                             <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                 <Building2 className="h-3 w-3" />
-                                Supplier
+                                {t('invoices.supplier')}
                             </div>
                             <p className="font-medium">{invoice.supplier?.name || "Unknown"}</p>
                         </div>
                         <div className="space-y-1 text-xs">
-                            <p className="text-muted-foreground">Reference</p>
+                            <p className="text-muted-foreground">{t('invoices.reference')}</p>
                             <p className="font-mono font-medium">{invoice.supplierReference}</p>
                         </div>
                         <div className="space-y-1 text-xs">
-                            <p className="text-muted-foreground">Fiscal ID</p>
+                            <p className="text-muted-foreground">{t('suppliers.fiscalId')}</p>
                             <p className="font-mono font-medium">{invoice.matriculeFiscale}</p>
                         </div>
                     </div>
@@ -113,24 +116,24 @@ export function InvoiceDetailsSheet({ invoice, open, onOpenChange }: InvoiceDeta
                     <div className="space-y-4">
                         <h3 className="text-sm font-semibold flex items-center gap-2">
                             <Receipt className="h-4 w-4" />
-                            Financial Breakdown (Tej)
+                            {t('details.financialBreakdown')}
                         </h3>
                         <div className="bg-muted/30 p-4 rounded-xl space-y-2 text-sm">
                             <div className="flex justify-between">
-                                <span className="text-muted-foreground">Pre-Tax Amount (HT)</span>
+                                <span className="text-muted-foreground">{t('details.preTax')}</span>
                                 <span className="font-medium">{Number(invoice.preTaxAmount || 0).toLocaleString()} TND</span>
                             </div>
                             <div className="flex justify-between">
-                                <span className="text-muted-foreground">VAT ({invoice.vatRate}%)</span>
+                                <span className="text-muted-foreground">{t('details.vat')} ({invoice.vatRate}%)</span>
                                 <span className="font-medium text-red-500">+ {Number(invoice.vatAmount || 0).toLocaleString()} TND</span>
                             </div>
                             <div className="flex justify-between">
-                                <span className="text-muted-foreground">Withholding Tax (RS {invoice.rsRate}%)</span>
+                                <span className="text-muted-foreground">{t('details.withholding', { rate: invoice.rsRate })}</span>
                                 <span className="font-medium text-green-600">- {Number(invoice.rsAmount || 0).toLocaleString()} TND</span>
                             </div>
                             <Separator className="my-2" />
                             <div className="flex justify-between font-bold text-base">
-                                <span>Net Payable</span>
+                                <span>{t('details.netPayable')}</span>
                                 <span className="text-primary">{Number(invoice.netPayable || 0).toLocaleString()} TND</span>
                             </div>
                         </div>
@@ -146,7 +149,7 @@ export function InvoiceDetailsSheet({ invoice, open, onOpenChange }: InvoiceDeta
                             ) : (
                                 <Download className="h-4 w-4" />
                             )}
-                            Download RS Certificate
+                            {t('details.downloadCertificate')}
                         </Button>
                     </div>
 
@@ -155,7 +158,7 @@ export function InvoiceDetailsSheet({ invoice, open, onOpenChange }: InvoiceDeta
                         <div className="space-y-3">
                             <h3 className="text-sm font-semibold flex items-center gap-2">
                                 <CreditCard className="h-4 w-4" />
-                                Document Preview
+                                {t('details.documentPreview')}
                             </h3>
                             <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl border border-border shadow-inner">
                                 <SecureImage

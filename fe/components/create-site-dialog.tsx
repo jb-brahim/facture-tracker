@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { useCreateSite } from "@/hooks/use-sites"
 import { Button } from "@/components/ui/button"
+import { useTranslation } from "react-i18next"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -25,6 +26,7 @@ interface CreateSiteDialogProps {
 export function CreateSiteDialog({ onSuccess, trigger }: CreateSiteDialogProps) {
     const [open, setOpen] = useState(false)
     const createSite = useCreateSite()
+    const { t } = useTranslation()
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault()
@@ -48,7 +50,7 @@ export function CreateSiteDialog({ onSuccess, trigger }: CreateSiteDialogProps) 
             <DialogTrigger asChild>
                 {trigger || (
                     <Button variant="outline" size="sm" className="rounded-xl">
-                        <Plus className="mr-2 h-4 w-4" /> New Site
+                        <Plus className="mr-2 h-4 w-4" /> {t('sites.addSite')}
                     </Button>
                 )}
             </DialogTrigger>
@@ -57,29 +59,29 @@ export function CreateSiteDialog({ onSuccess, trigger }: CreateSiteDialogProps) 
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
                             <Building2 className="h-5 w-5 text-primary" />
-                            Add Construction Site
+                            {t('sites.createTitle')}
                         </DialogTitle>
                         <DialogDescription>
-                            Create a new project site to organize your invoices.
+                            {t('sites.createDescription')}
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-6 py-4">
                         <div className="space-y-2">
-                            <Label htmlFor="name">Site Name</Label>
-                            <Input id="name" name="name" placeholder="e.g., Central Park Towers" required className="rounded-xl" />
+                            <Label htmlFor="name">{t('sites.name')}</Label>
+                            <Input id="name" name="name" placeholder={t('sites.namePlaceholder')} required className="rounded-xl" />
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="location">Location</Label>
-                            <Input id="location" name="location" placeholder="e.g., Downtown District" className="rounded-xl" />
+                            <Label htmlFor="location">{t('sites.location')}</Label>
+                            <Input id="location" name="location" placeholder={t('sites.locationPlaceholder')} className="rounded-xl" />
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="description">Description (Optional)</Label>
-                            <Input id="description" name="description" placeholder="Project details..." className="rounded-xl" />
+                            <Label htmlFor="description">{t('sites.desc')}</Label>
+                            <Input id="description" name="description" placeholder={t('sites.descPlaceholder')} className="rounded-xl" />
                         </div>
                     </div>
                     <DialogFooter>
                         <Button type="submit" disabled={createSite.isPending} className="w-full rounded-xl">
-                            {createSite.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Create Site"}
+                            {createSite.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t('sites.submit')}
                         </Button>
                     </DialogFooter>
                 </form>

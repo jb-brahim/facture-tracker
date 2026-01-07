@@ -10,10 +10,12 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { User, Shield, Key, Loader2, CheckCircle2, AlertTriangle } from "lucide-react"
 import { toast } from "sonner"
+import { useTranslation } from "react-i18next"
 
 export default function SettingsPage() {
     const { user } = useAuth()
     const router = useRouter()
+    const { t } = useTranslation()
     const { data: users, isLoading } = useUsers()
     const updateUser = useUpdateUser()
     const [updatingId, setUpdatingId] = useState<string | null>(null)
@@ -22,9 +24,9 @@ export default function SettingsPage() {
         return (
             <div className="flex flex-col items-center justify-center h-[60vh] space-y-4">
                 <AlertTriangle className="h-12 w-12 text-destructive" />
-                <h2 className="text-2xl font-bold">Access Denied</h2>
-                <p className="text-muted-foreground">Only administrators can access this page.</p>
-                <Button onClick={() => router.push("/dashboard")}>Return to Dashboard</Button>
+                <h2 className="text-2xl font-bold">{t('common.settingsPage.accessDenied')}</h2>
+                <p className="text-muted-foreground">{t('common.settingsPage.accessDeniedMsg')}</p>
+                <Button onClick={() => router.push("/dashboard")}>{t('common.settingsPage.return')}</Button>
             </div>
         )
     }
@@ -42,9 +44,9 @@ export default function SettingsPage() {
 
         try {
             await updateUser(id, data)
-            toast.success("User updated successfully")
+            toast.success(t('common.settingsPage.success'))
         } catch (error) {
-            toast.error("Failed to update user")
+            toast.error(t('common.settingsPage.error'))
         } finally {
             setUpdatingId(null)
         }
@@ -61,8 +63,8 @@ export default function SettingsPage() {
     return (
         <div className="max-w-4xl mx-auto space-y-8">
             <div className="space-y-2">
-                <h1 className="text-3xl font-bold tracking-tight">Account Settings</h1>
-                <p className="text-muted-foreground">Manage administrator and accountant credentials</p>
+                <h1 className="text-3xl font-bold tracking-tight">{t('common.settingsPage.title')}</h1>
+                <p className="text-muted-foreground">{t('common.settingsPage.subtitle')}</p>
             </div>
 
             <div className="grid gap-6">
@@ -77,24 +79,24 @@ export default function SettingsPage() {
                                 )}
                             </div>
                             <div>
-                                <CardTitle className="capitalize">{user.role} Account</CardTitle>
-                                <CardDescription>Update name, email, and password</CardDescription>
+                                <CardTitle className="capitalize">{user.role === "admin" ? t('common.admin') : t('common.accountant')} {t('common.settingsPage.account')}</CardTitle>
+                                <CardDescription>{t('common.settingsPage.updateDesc')}</CardDescription>
                             </div>
                         </CardHeader>
                         <CardContent>
                             <form onSubmit={(e) => handleUpdate(user._id, e)} className="space-y-4">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div className="space-y-2">
-                                        <Label htmlFor={`name-${user._id}`}>Full Name</Label>
+                                        <Label htmlFor={`name-${user._id}`}>{t('common.settingsPage.name')}</Label>
                                         <Input id={`name-${user._id}`} name="name" defaultValue={user.name} required />
                                     </div>
                                     <div className="space-y-2">
-                                        <Label htmlFor={`email-${user._id}`}>Email Address</Label>
+                                        <Label htmlFor={`email-${user._id}`}>{t('common.settingsPage.email')}</Label>
                                         <Input id={`email-${user._id}`} name="email" type="email" defaultValue={user.email} required />
                                     </div>
                                 </div>
                                 <div className="space-y-2">
-                                    <Label htmlFor={`password-${user._id}`}>New Password (leave blank to keep current)</Label>
+                                    <Label htmlFor={`password-${user._id}`}>{t('common.settingsPage.password')}</Label>
                                     <div className="relative">
                                         <Key className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                                         <Input
@@ -110,12 +112,12 @@ export default function SettingsPage() {
                                     {updatingId === user._id ? (
                                         <>
                                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                            Saving...
+                                            {t('common.settingsPage.save')}
                                         </>
                                     ) : (
                                         <>
                                             <CheckCircle2 className="mr-2 h-4 w-4" />
-                                            Update {user.role === "admin" ? "Admin" : "Accountant"}
+                                            {t('common.settingsPage.update')} {user.role === "admin" ? t('common.admin') : t('common.accountant')}
                                         </>
                                     )}
                                 </Button>
