@@ -146,14 +146,18 @@ export function InvoiceDetailsSheet({ invoice, open, onOpenChange }: InvoiceDeta
                                 </div>
                             )}
 
-                            <div className="flex justify-between">
+                            <div className="flex justify-between text-xs">
                                 <span className="text-muted-foreground">{t('details.withholding', { rate: invoice.rsRate || 0 })}</span>
                                 <span className="font-medium text-green-600">- {Number(invoice.rsAmount || 0).toLocaleString()} TND</span>
                             </div>
                             <Separator className="my-2" />
-                            <div className="flex justify-between font-bold text-base">
-                                <span>{t('details.netPayable')}</span>
-                                <span className="text-primary">{Number(invoice.netPayable || 0).toLocaleString()} TND</span>
+                            <div className="flex justify-between text-xs opacity-70">
+                                <span className="uppercase">{t('details.netPayable')}</span>
+                                <span className="">{Number(invoice.netPayable || 0).toLocaleString()} TND</span>
+                            </div>
+                            <div className="flex justify-between font-extrabold text-lg pt-1 border-t border-primary/20 mt-1">
+                                <span className="text-primary">TOTAL TTC</span>
+                                <span className="text-primary">{Number(invoice.amount || 0).toLocaleString()} TND</span>
                             </div>
                         </div>
 

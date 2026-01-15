@@ -414,20 +414,25 @@ export default function NewInvoicePage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4 pt-4 border-t border-border/50">
+                <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label className="text-xs uppercase font-bold text-muted-foreground">{t('invoices.new.rsRate')}</Label>
-                    <Input type="number" step="0.1" {...register("rsRate")} className="rounded-xl bg-background/50" />
+                    <Input type="number" step="0.1" {...register("rsRate")} className="rounded-xl bg-background/50 h-9" />
                   </div>
                   <div className="space-y-2">
                     <Label className="text-xs uppercase font-bold text-muted-foreground">{t('invoices.new.rsAmount')}</Label>
-                    <Input type="number" step="0.001" {...register("rsAmount")} className="rounded-xl bg-background/20 font-medium" readOnly />
+                    <Input type="number" step="0.001" {...register("rsAmount")} className="rounded-xl bg-background/20 font-medium h-9 text-xs" readOnly />
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <Label className="text-primary font-bold">{t('invoices.new.netPayable')}</Label>
-                  <Input type="number" step="0.001" {...register("netPayable")} className="rounded-xl bg-primary/10 border-primary/40 font-extrabold text-xl text-primary" readOnly />
+                <div className="space-y-2 pt-2 border-t border-border/50">
+                  <Label className="text-muted-foreground text-xs uppercase font-bold">{t('invoices.new.netPayable')}</Label>
+                  <Input type="number" step="0.001" {...register("netPayable")} className="rounded-xl bg-accent/10 border-border/50 font-bold" readOnly />
+                </div>
+
+                <div className="space-y-2 pt-4 bg-primary/5 p-4 rounded-2xl border border-primary/20">
+                  <Label className="text-primary font-extrabold text-sm uppercase tracking-wider">{t('invoices.new.totalTtc')}</Label>
+                  <Input type="number" step="0.001" {...register("amount")} className="rounded-xl bg-primary/10 border-primary/40 font-black text-2xl text-primary h-14" readOnly />
                 </div>
               </div>
             </div>

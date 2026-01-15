@@ -18,6 +18,9 @@ const createInvoice = {
         paymentDate: Joi.date().optional(),
         operationType: Joi.string().allow('', null).optional(),
         isConvention: Joi.boolean().optional(),
+        // Multiple VAT support
+        vatDetails: Joi.alternatives().try(Joi.array(), Joi.string().allow('', null)).optional(),
+        timbre: Joi.number().min(0).allow('', null).optional(),
         // matriculeFiscale is fetched from supplier usually, but if sent from frontend:
         // matriculeFiscale: Joi.string().required(), 
         // We will validate logic in service/controller
@@ -32,7 +35,15 @@ const updateInvoice = {
         amount: Joi.number().min(0),
         invoiceDate: Joi.date(),
         supplierReference: Joi.string(),
-    }).min(1),
+        vatDetails: Joi.alternatives().try(Joi.array(), Joi.string().allow('', null)).optional(),
+        timbre: Joi.number().min(0).allow('', null).optional(),
+        preTaxAmount: Joi.number().min(0).optional(),
+        vatRate: Joi.number().min(0).optional(),
+        vatAmount: Joi.number().min(0).optional(),
+        rsRate: Joi.number().min(0).optional(),
+        rsAmount: Joi.number().min(0).optional(),
+        netPayable: Joi.number().min(0).optional(),
+    }).min(1).options({ convert: true }),
 };
 
 const getInvoice = {

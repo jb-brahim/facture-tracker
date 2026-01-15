@@ -289,12 +289,12 @@ export function UpdateInvoiceDialog({ invoice, open, onOpenChange }: UpdateInvoi
 
                                 <div className="p-3 bg-accent/20 rounded-xl space-y-2">
                                     <div className="flex justify-between text-[10px]">
-                                        <span className="text-muted-foreground">Retenue à la source ({watch("rsRate")}%):</span>
-                                        <span className="font-medium">{watch("rsAmount")} TND</span>
+                                        <span className="text-muted-foreground font-medium">NET À PAYER:</span>
+                                        <span className="font-semibold text-muted-foreground">{watch("netPayable")} TND</span>
                                     </div>
-                                    <div className="flex justify-between text-sm font-bold">
-                                        <span>NET À PAYER:</span>
-                                        <span className="text-primary">{watch("netPayable")} TND</span>
+                                    <div className="flex justify-between text-sm font-bold border-t border-border/20 pt-1 mt-1">
+                                        <span className="text-primary uppercase tracking-tight">TOTAL TTC:</span>
+                                        <span className="text-xl text-primary">{watch("amount")} TND</span>
                                     </div>
                                 </div>
                             </div>
