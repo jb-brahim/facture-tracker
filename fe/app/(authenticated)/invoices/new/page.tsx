@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { useState, useEffect } from "react"
-import { useForm } from "react-hook-form"
+import { useForm, useFieldArray } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { useUploadInvoice, useSuppliers, useOCR } from "@/hooks/use-invoices"
@@ -14,10 +14,16 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { toast } from "react-hot-toast"
-import { Upload, X, Building2, Calculator, FileText, Plus, Sparkles, Loader2 } from "lucide-react"
+import { Upload, X, Building2, Calculator, FileText, Plus, Sparkles, Loader2, Trash2 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { Label } from "@/components/ui/label"
 import { useTranslation } from "react-i18next"
+
+const vatDetailSchema = z.object({
+  base: z.string().min(1, "Base is required"),
+  rate: z.string().min(1, "Rate is required"),
+  amount: z.string().optional(),
+})
 
 const invoiceSchema = z.object({
   supplier: z.string().min(1, "Please select a supplier"),
@@ -25,13 +31,17 @@ const invoiceSchema = z.object({
   amount: z.string().min(1, "Amount is required"),
   supplierReference: z.string().min(1, "Reference is required"),
   site: z.string().optional(),
-  // Tej / RS Fields
-  vatRate: z.string().default("19"),
-  preTaxAmount: z.string().min(1, "HT Amount is required"),
-  vatAmount: z.string().optional(),
+  // Multiple VAT support
+  vatDetails: z.array(vatDetailSchema).min(1, "At least one VAT row is required"),
+  timbre: z.string().default("1.000"),
+  // RS Fields
   rsRate: z.string().default("1.0"),
   rsAmount: z.string().optional(),
   netPayable: z.string().optional(),
+  // Backward compatibility sums
+  preTaxAmount: z.string().optional(),
+  vatAmount: z.string().optional(),
+  vatRate: z.string().optional(),
 })
 
 type InvoiceFormValues = z.infer<typeof invoiceSchema>
@@ -60,42 +70,63 @@ export default function NewInvoicePage() {
     handleSubmit,
     setValue,
     watch,
+    control,
     formState: { errors },
   } = useForm<InvoiceFormValues>({
     resolver: zodResolver(invoiceSchema),
     defaultValues: {
-      vatRate: "19",
+      vatDetails: [{ base: "", rate: "19", amount: "" }],
+      timbre: "1.000",
       rsRate: "1.0",
     },
   })
 
-  // Basic Auto-calculation logic
-  const preTaxAmount = watch("preTaxAmount")
-  const vatRate = watch("vatRate")
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: "vatDetails",
+  })
+
+  // Auto-calculation logic for multiple VAT rows
+  const vatDetails = watch("vatDetails")
   const rsRate = watch("rsRate")
+  const timbre = watch("timbre")
 
   useEffect(() => {
-    const ht = parseFloat(preTaxAmount) || 0
-    const tva = parseFloat(vatRate) || 0
-    const rs = parseFloat(rsRate) || 0
+    let totalHT = 0
+    let totalVAT = 0
+    const stamp = parseFloat(timbre) || 0
 
-    if (ht > 0) {
-      const calculatedVat = (ht * tva) / 100
-      const calculatedRs = (ht * rs) / 100
+    const updatedVatDetails = vatDetails.map((detail, index) => {
+      const base = parseFloat(detail.base) || 0
+      const rate = parseFloat(detail.rate) || 0
+      const amount = (base * rate) / 100
 
-      setValue("vatAmount", calculatedVat.toFixed(3))
+      totalHT += base
+      totalVAT += amount
 
-      const ttc = ht + calculatedVat
-      // RS Amount
-      setValue("rsAmount", calculatedRs.toFixed(3))
+      // Only update if amount changed to avoid infinite loops
+      if (detail.amount !== amount.toFixed(3)) {
+        setValue(`vatDetails.${index}.amount`, amount.toFixed(3))
+      }
+      return { ...detail, amount: amount.toFixed(3) }
+    })
 
-      // Net Payable = TTC - RS
-      setValue("netPayable", (ttc - calculatedRs).toFixed(3))
+    const totalTTC = totalHT + totalVAT + stamp
+    const rsPercent = parseFloat(rsRate) || 0
+    const calculatedRs = (totalHT * rsPercent) / 100
+    const netPayable = totalTTC - calculatedRs
 
-      // Also update the main "Amount" field (Total TTC)
-      setValue("amount", ttc.toFixed(3))
+    setValue("preTaxAmount", totalHT.toFixed(3))
+    setValue("vatAmount", totalVAT.toFixed(3))
+    setValue("amount", totalTTC.toFixed(3))
+    setValue("rsAmount", calculatedRs.toFixed(3))
+    setValue("netPayable", netPayable.toFixed(3))
+
+    // For backward compatibility, set vatRate to the first row's rate if exists
+    if (vatDetails.length > 0) {
+      setValue("vatRate", vatDetails[0].rate)
     }
-  }, [preTaxAmount, vatRate, rsRate, setValue])
+  }, [vatDetails, rsRate, timbre, setValue])
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0]
@@ -140,6 +171,11 @@ export default function NewInvoicePage() {
             toast.success(`Matched supplier: ${matched.name}`)
           }
         }
+
+        // Handle OCR multiple VAT if available in OCR data (assuming single for now, but putting it in the array)
+        if (data.amount) {
+          setValue("vatDetails", [{ base: data.amount, rate: "19", amount: (parseFloat(data.amount) * 0.19).toFixed(3) }])
+        }
       },
       onError: (error: any) => {
         toast.error("Scanning failed. Please enter details manually.")
@@ -156,7 +192,11 @@ export default function NewInvoicePage() {
 
     Object.entries(values).forEach(([key, value]) => {
       if (value !== undefined && value !== null) {
-        formData.append(key, value.toString())
+        if (key === "vatDetails") {
+          formData.append(key, JSON.stringify(value))
+        } else {
+          formData.append(key, value.toString())
+        }
       }
     })
 
@@ -280,46 +320,114 @@ export default function NewInvoicePage() {
                 </div>
               </div>
 
-              {/* RS calculation Info */}
+              {/* Financial calculations Info */}
               <div className="space-y-4">
                 <h3 className="text-lg font-semibold flex items-center gap-2">
                   <Calculator className="h-5 w-5 text-primary" /> {t('invoices.new.financial')}
                 </h3>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-sm font-semibold">VAT Breakdown</Label>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-xs text-primary hover:text-primary hover:bg-primary/10 rounded-lg px-2"
+                      onClick={() => append({ base: "", rate: "19", amount: "" })}
+                    >
+                      <Plus className="h-3 w-3 mr-1" /> Add Row
+                    </Button>
+                  </div>
+
+                  {fields.map((field, index) => (
+                    <div key={field.id} className="grid grid-cols-12 gap-2 items-end bg-accent/10 p-3 rounded-xl relative group">
+                      <div className="col-span-4 space-y-1.5">
+                        <Label className="text-[10px] uppercase font-bold text-muted-foreground">{t('invoices.new.ht')}</Label>
+                        <Input
+                          type="number"
+                          step="0.001"
+                          {...register(`vatDetails.${index}.base` as const)}
+                          className="h-9 rounded-lg bg-background/50 text-sm"
+                          placeholder="0.000"
+                        />
+                      </div>
+                      <div className="col-span-3 space-y-1.5">
+                        <Label className="text-[10px] uppercase font-bold text-muted-foreground">Rate %</Label>
+                        <select
+                          {...register(`vatDetails.${index}.rate` as const)}
+                          className="w-full h-9 rounded-lg border border-border/50 bg-background/50 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all appearance-none cursor-pointer"
+                        >
+                          <option value="19">19%</option>
+                          <option value="13">13%</option>
+                          <option value="7">7%</option>
+                          <option value="0">0%</option>
+                        </select>
+                      </div>
+                      <div className="col-span-4 space-y-1.5">
+                        <Label className="text-[10px] uppercase font-bold text-muted-foreground">VAT Amount</Label>
+                        <Input
+                          type="number"
+                          step="0.001"
+                          {...register(`vatDetails.${index}.amount` as const)}
+                          className="h-9 rounded-lg bg-background/20 text-sm font-medium"
+                          readOnly
+                        />
+                      </div>
+                      <div className="col-span-1 pb-1">
+                        {fields.length > 1 && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10 rounded-lg"
+                            onClick={() => remove(index)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                  {errors.vatDetails && <p className="text-xs text-destructive">{errors.vatDetails.message}</p>}
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 pt-4 border-t border-border/50">
                   <div className="space-y-2">
-                    <Label>{t('invoices.new.ht')}</Label>
-                    <Input type="number" step="0.001" {...register("preTaxAmount")} className="rounded-xl bg-background/50" />
-                    {errors.preTaxAmount && <p className="text-xs text-destructive">{errors.preTaxAmount.message}</p>}
+                    <Label className="text-xs uppercase font-bold text-muted-foreground">Total HT</Label>
+                    <Input type="number" step="0.001" {...register("preTaxAmount")} className="rounded-xl bg-background/20 font-medium" readOnly />
                   </div>
                   <div className="space-y-2">
-                    <Label>{t('invoices.new.vatRate')}</Label>
-                    <Input type="number" step="0.1" {...register("vatRate")} className="rounded-xl bg-background/50" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>{t('invoices.new.vatAmount')}</Label>
-                    <Input type="number" step="0.001" {...register("vatAmount")} className="rounded-xl bg-background/50" readOnly />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>{t('invoices.new.totalTtc')}</Label>
-                    <Input type="number" step="0.001" {...register("amount")} className="rounded-xl bg-accent/10 border-primary/20" readOnly />
+                    <Label className="text-xs uppercase font-bold text-muted-foreground">Total VAT</Label>
+                    <Input type="number" step="0.001" {...register("vatAmount")} className="rounded-xl bg-background/20 font-medium" readOnly />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>{t('invoices.new.rsRate')}</Label>
+                    <Label className="text-xs uppercase font-bold text-muted-foreground">Droit de Timbre</Label>
+                    <Input type="number" step="0.001" {...register("timbre")} className="rounded-xl bg-background/50" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-primary font-bold">{t('invoices.new.totalTtc')}</Label>
+                    <Input type="number" step="0.001" {...register("amount")} className="rounded-xl bg-accent/20 border-primary/30 font-bold text-lg" readOnly />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 pt-4 border-t border-border/50">
+                  <div className="space-y-2">
+                    <Label className="text-xs uppercase font-bold text-muted-foreground">{t('invoices.new.rsRate')}</Label>
                     <Input type="number" step="0.1" {...register("rsRate")} className="rounded-xl bg-background/50" />
                   </div>
                   <div className="space-y-2">
-                    <Label>{t('invoices.new.rsAmount')}</Label>
-                    <Input type="number" step="0.001" {...register("rsAmount")} className="rounded-xl bg-background/50" readOnly />
+                    <Label className="text-xs uppercase font-bold text-muted-foreground">{t('invoices.new.rsAmount')}</Label>
+                    <Input type="number" step="0.001" {...register("rsAmount")} className="rounded-xl bg-background/20 font-medium" readOnly />
                   </div>
                 </div>
 
                 <div className="space-y-2">
                   <Label className="text-primary font-bold">{t('invoices.new.netPayable')}</Label>
-                  <Input type="number" step="0.001" {...register("netPayable")} className="rounded-xl bg-primary/5 border-primary/30 font-bold" readOnly />
+                  <Input type="number" step="0.001" {...register("netPayable")} className="rounded-xl bg-primary/10 border-primary/40 font-extrabold text-xl text-primary" readOnly />
                 </div>
               </div>
             </div>

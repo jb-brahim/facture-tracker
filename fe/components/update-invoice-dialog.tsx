@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { useForm } from "react-hook-form"
+import { useForm, useFieldArray } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { useUpdateInvoice, useSuppliers } from "@/hooks/use-invoices"
@@ -16,8 +16,14 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog"
 import { toast } from "react-hot-toast"
-import { Calculator, Loader2 } from "lucide-react"
+import { Calculator, Loader2, Plus, Trash2 } from "lucide-react"
 import { Label } from "@/components/ui/label"
+
+const vatDetailSchema = z.object({
+    base: z.string().min(1, "Base is required"),
+    rate: z.string().min(1, "Rate is required"),
+    amount: z.string().optional(),
+})
 
 const invoiceSchema = z.object({
     id: z.string().optional(),
@@ -25,12 +31,15 @@ const invoiceSchema = z.object({
     invoiceDate: z.string().min(1, "Date is required"),
     amount: z.string().min(1, "Amount is required"),
     supplierReference: z.string().min(1, "Reference is required"),
-    vatRate: z.string().default("19"),
-    preTaxAmount: z.string().min(1, "HT Amount is required"),
-    vatAmount: z.string().optional(),
+    vatDetails: z.array(vatDetailSchema).min(1, "At least one VAT row is required"),
+    timbre: z.string().default("1.000"),
     rsRate: z.string().default("1.0"),
     rsAmount: z.string().optional(),
     netPayable: z.string().optional(),
+    // Keep these for internal calculations/backend compatibility if needed
+    preTaxAmount: z.string().optional(),
+    vatAmount: z.string().optional(),
+    vatRate: z.string().optional(),
 })
 
 type InvoiceFormValues = z.infer<typeof invoiceSchema>
@@ -52,9 +61,15 @@ export function UpdateInvoiceDialog({ invoice, open, onOpenChange }: UpdateInvoi
         setValue,
         watch,
         reset,
+        control,
         formState: { errors },
     } = useForm<InvoiceFormValues>({
         resolver: zodResolver(invoiceSchema),
+    })
+
+    const { fields, append, remove } = useFieldArray({
+        control,
+        name: "vatDetails",
     })
 
     // Initialize form when invoice changes
@@ -69,37 +84,64 @@ export function UpdateInvoiceDialog({ invoice, open, onOpenChange }: UpdateInvoi
                 invoiceDate: invoice.invoiceDate ? new Date(invoice.invoiceDate).toISOString().split('T')[0] : "",
                 amount: invoice.amount?.toString() || "",
                 supplierReference: invoice.supplierReference || "",
-                vatRate: invoice.vatRate?.toString() || "19",
-                preTaxAmount: invoice.preTaxAmount?.toString() || "",
-                vatAmount: invoice.vatAmount?.toString() || "",
+                vatDetails: invoice.vatDetails?.length > 0
+                    ? invoice.vatDetails.map((v: any) => ({
+                        base: v.base?.toString() || "",
+                        rate: v.rate?.toString() || "19",
+                        amount: v.amount?.toString() || ""
+                    }))
+                    : [{ base: invoice.preTaxAmount?.toString() || "", rate: invoice.vatRate?.toString() || "19", amount: invoice.vatAmount?.toString() || "" }],
+                timbre: invoice.timbre?.toString() || "1.000",
                 rsRate: invoice.rsRate?.toString() || "1.0",
                 rsAmount: invoice.rsAmount?.toString() || "",
                 netPayable: invoice.netPayable?.toString() || "",
+                preTaxAmount: invoice.preTaxAmount?.toString() || "",
+                vatAmount: invoice.vatAmount?.toString() || "",
             })
         }
     }, [invoice, reset])
 
     // Auto-calculation logic
-    const preTaxAmount = watch("preTaxAmount")
-    const vatRate = watch("vatRate")
+    const vatDetails = watch("vatDetails")
     const rsRate = watch("rsRate")
+    const timbre = watch("timbre")
 
     useEffect(() => {
-        const ht = parseFloat(preTaxAmount) || 0
-        const tva = parseFloat(vatRate) || 0
-        const rs = parseFloat(rsRate) || 0
+        if (!vatDetails) return
 
-        if (ht > 0) {
-            const calculatedVat = (ht * tva) / 100
-            const calculatedRs = (ht * rs) / 100
+        let totalHT = 0
+        let totalVAT = 0
+        const stamp = parseFloat(timbre) || 0
 
-            setValue("vatAmount", calculatedVat.toFixed(3))
-            const ttc = ht + calculatedVat
-            setValue("rsAmount", calculatedRs.toFixed(3))
-            setValue("netPayable", (ttc - calculatedRs).toFixed(3))
-            setValue("amount", ttc.toFixed(3))
+        vatDetails.forEach((detail, index) => {
+            const base = parseFloat(detail.base) || 0
+            const rate = parseFloat(detail.rate) || 0
+            const amount = (base * rate) / 100
+
+            totalHT += base
+            totalVAT += amount
+
+            // Update individual VAT amount if it changed
+            if (detail.amount !== amount.toFixed(3)) {
+                setValue(`vatDetails.${index}.amount`, amount.toFixed(3))
+            }
+        })
+
+        const totalTTC = totalHT + totalVAT + stamp
+        const rsPercent = parseFloat(rsRate) || 0
+        const calculatedRs = (totalHT * rsPercent) / 100
+        const netPayable = totalTTC - calculatedRs
+
+        setValue("preTaxAmount", totalHT.toFixed(3))
+        setValue("vatAmount", totalVAT.toFixed(3))
+        setValue("amount", totalTTC.toFixed(3))
+        setValue("rsAmount", calculatedRs.toFixed(3))
+        setValue("netPayable", netPayable.toFixed(3))
+
+        if (vatDetails.length > 0) {
+            setValue("vatRate", vatDetails[0].rate)
         }
-    }, [preTaxAmount, vatRate, rsRate, setValue])
+    }, [vatDetails, rsRate, timbre, setValue])
 
     const onSubmit = (values: InvoiceFormValues) => {
         const id = values.id || invoice._id || invoice.id;
@@ -160,37 +202,100 @@ export function UpdateInvoiceDialog({ invoice, open, onOpenChange }: UpdateInvoi
 
                         {/* Right Column */}
                         <div className="space-y-4">
-                            <div className="flex items-center gap-2 text-primary font-semibold text-sm">
-                                <Calculator className="h-4 w-4" /> {t('update.calculations')}
-                            </div>
+                            <div className="space-y-4">
+                                <div className="flex items-center justify-between">
+                                    <Label className="text-xs font-bold uppercase text-muted-foreground">VAT Breakdown</Label>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-6 text-[10px] text-primary hover:bg-primary/10 px-2"
+                                        onClick={() => append({ base: "", rate: "19", amount: "" })}
+                                    >
+                                        <Plus className="h-3 w-3 mr-1" /> Add
+                                    </Button>
+                                </div>
 
-                            <div className="grid grid-cols-2 gap-3">
-                                <div className="space-y-1.5">
-                                    <Label className="text-xs">{t('details.preTax')}</Label>
-                                    <Input type="number" step="0.001" {...register("preTaxAmount")} />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label className="text-xs">{t('details.vat')} (%)</Label>
-                                    <Input type="number" step="0.1" {...register("vatRate")} />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label className="text-xs">{t('details.withholding')} (%)</Label>
-                                    <Input type="number" step="0.1" {...register("rsRate")} />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label className="text-xs text-primary font-bold">{t('update.totalTTC')}</Label>
-                                    <Input type="number" step="0.001" {...register("amount")} className="bg-primary/5 font-bold" readOnly />
-                                </div>
-                            </div>
+                                {fields.map((field, index) => (
+                                    <div key={field.id} className="grid grid-cols-12 gap-2 items-end bg-accent/10 p-2 rounded-lg relative">
+                                        <div className="col-span-5 space-y-1">
+                                            <Label className="text-[9px] uppercase text-muted-foreground">Base HT</Label>
+                                            <Input
+                                                type="number"
+                                                step="0.001"
+                                                {...register(`vatDetails.${index}.base` as const)}
+                                                className="h-8 rounded-md text-xs"
+                                            />
+                                        </div>
+                                        <div className="col-span-3 space-y-1">
+                                            <Label className="text-[9px] uppercase text-muted-foreground">Rate %</Label>
+                                            <select
+                                                {...register(`vatDetails.${index}.rate` as const)}
+                                                className="w-full h-8 rounded-md border border-border/50 bg-background px-1 text-xs"
+                                            >
+                                                <option value="19">19%</option>
+                                                <option value="13">13%</option>
+                                                <option value="7">7%</option>
+                                                <option value="0">0%</option>
+                                            </select>
+                                        </div>
+                                        <div className="col-span-3 space-y-1">
+                                            <Label className="text-[9px] uppercase text-muted-foreground">VAT</Label>
+                                            <Input
+                                                type="number"
+                                                step="0.001"
+                                                {...register(`vatDetails.${index}.amount` as const)}
+                                                className="h-8 rounded-md text-xs bg-background/20"
+                                                readOnly
+                                            />
+                                        </div>
+                                        <div className="col-span-1 pb-0.5">
+                                            {fields.length > 1 && (
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    className="h-7 w-7 text-destructive hover:bg-destructive/10"
+                                                    onClick={() => remove(index)}
+                                                >
+                                                    <Trash2 className="h-3.5 w-3.5" />
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </div>
+                                ))}
 
-                            <div className="p-3 bg-accent/20 rounded-xl space-y-2">
-                                <div className="flex justify-between text-xs">
-                                    <span className="text-muted-foreground">{t('details.withholding')}:</span>
-                                    <span className="font-medium">{watch("rsAmount")} TND</span>
+                                <div className="grid grid-cols-2 gap-3 pt-2 border-t border-border/40">
+                                    <div className="space-y-1">
+                                        <Label className="text-[10px] uppercase text-muted-foreground">Total HT</Label>
+                                        <Input type="number" step="0.001" {...register("preTaxAmount")} className="h-8 text-xs font-medium" readOnly />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label className="text-[10px] uppercase text-muted-foreground">Total VAT</Label>
+                                        <Input type="number" step="0.001" {...register("vatAmount")} className="h-8 text-xs font-medium" readOnly />
+                                    </div>
                                 </div>
-                                <div className="flex justify-between text-sm font-bold">
-                                    <span>{t('details.netPayable')}:</span>
-                                    <span className="text-primary">{watch("netPayable")} TND</span>
+
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="space-y-1">
+                                        <Label className="text-[10px] uppercase text-muted-foreground">Timbre</Label>
+                                        <Input type="number" step="0.001" {...register("timbre")} className="h-8 text-xs font-medium" />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label className="text-[10px] font-bold text-primary">TOTAL TTC</Label>
+                                        <Input type="number" step="0.001" {...register("amount")} className="h-8 text-xs bg-primary/5 font-bold" readOnly />
+                                    </div>
+                                </div>
+
+                                <div className="p-3 bg-accent/20 rounded-xl space-y-2">
+                                    <div className="flex justify-between text-[10px]">
+                                        <span className="text-muted-foreground">Retenue à la source ({watch("rsRate")}%):</span>
+                                        <span className="font-medium">{watch("rsAmount")} TND</span>
+                                    </div>
+                                    <div className="flex justify-between text-sm font-bold">
+                                        <span>NET À PAYER:</span>
+                                        <span className="text-primary">{watch("netPayable")} TND</span>
+                                    </div>
                                 </div>
                             </div>
                         </div>

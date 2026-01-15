@@ -24,6 +24,15 @@ const createInvoice = async (data, user) => {
         }
     });
 
+    // Parse JSON fields if they come as strings (from FormData)
+    if (typeof data.vatDetails === 'string') {
+        try {
+            data.vatDetails = JSON.parse(data.vatDetails);
+        } catch (e) {
+            console.error('Failed to parse vatDetails', e);
+        }
+    }
+
     // 3. Set redundant fields and user
     data.matriculeFiscale = supplier.matriculeFiscale;
     data.submittedBy = user.id;
@@ -58,6 +67,15 @@ const updateInvoice = async (id, data) => {
     const oldInvoice = await Invoice.findById(id);
     if (!oldInvoice) {
         throw new AppError('Invoice not found', 404);
+    }
+
+    // Parse JSON fields if they come as strings
+    if (typeof data.vatDetails === 'string') {
+        try {
+            data.vatDetails = JSON.parse(data.vatDetails);
+        } catch (e) {
+            console.error('Failed to parse vatDetails', e);
+        }
     }
 
     const amountDiff = (data.amount || oldInvoice.amount) - oldInvoice.amount;

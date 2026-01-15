@@ -62,6 +62,15 @@ const InvoiceSchema = new mongoose.Schema({
         type: Number, // Montant TVA
         default: 0
     },
+    vatDetails: [{
+        base: { type: Number, default: 0 },
+        rate: { type: Number, default: 0 },
+        amount: { type: Number, default: 0 }
+    }],
+    timbre: {
+        type: Number,
+        default: 1.000
+    },
     rsRate: {
         type: Number, // Taux RS (e.g., 1)
         default: 0

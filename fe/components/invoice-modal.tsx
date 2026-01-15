@@ -72,6 +72,22 @@ export function InvoiceModal({ invoice, isOpen, onClose }: InvoiceModalProps) {
                 {t('invoices.amount')}
               </div>
               <p className="text-2xl font-bold text-primary">{Number(invoice.amount).toLocaleString()} TND</p>
+              {invoice.vatDetails && invoice.vatDetails.length > 0 && (
+                <div className="mt-2 pt-2 border-t border-primary/20 space-y-1">
+                  {invoice.vatDetails.map((v: any, i: number) => (
+                    <div key={i} className="flex justify-between text-[10px] opacity-80">
+                      <span>TVA {v.rate}%</span>
+                      <span>{Number(v.amount).toLocaleString()} TND</span>
+                    </div>
+                  ))}
+                  {invoice.timbre > 0 && (
+                    <div className="flex justify-between text-[10px] opacity-80">
+                      <span>Timbre</span>
+                      <span>{Number(invoice.timbre).toLocaleString()} TND</span>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 

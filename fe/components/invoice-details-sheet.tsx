@@ -123,12 +123,31 @@ export function InvoiceDetailsSheet({ invoice, open, onOpenChange }: InvoiceDeta
                                 <span className="text-muted-foreground">{t('details.preTax')}</span>
                                 <span className="font-medium">{Number(invoice.preTaxAmount || 0).toLocaleString()} TND</span>
                             </div>
+
+                            {/* Detailed VAT Rows */}
+                            {invoice.vatDetails && invoice.vatDetails.length > 0 ? (
+                                invoice.vatDetails.map((v: any, i: number) => (
+                                    <div key={i} className="flex justify-between text-xs pl-2 border-l-2 border-primary/20">
+                                        <span className="text-muted-foreground">TVA {v.rate}% (on {Number(v.base).toLocaleString()})</span>
+                                        <span className="font-medium">+{Number(v.amount).toLocaleString()} TND</span>
+                                    </div>
+                                ))
+                            ) : (
+                                <div className="flex justify-between">
+                                    <span className="text-muted-foreground">{t('details.vat')} ({invoice.vatRate}%)</span>
+                                    <span className="font-medium text-red-500">+ {Number(invoice.vatAmount || 0).toLocaleString()} TND</span>
+                                </div>
+                            )}
+
+                            {invoice.timbre > 0 && (
+                                <div className="flex justify-between">
+                                    <span className="text-muted-foreground">Droit de Timbre</span>
+                                    <span className="font-medium">+{Number(invoice.timbre).toLocaleString()} TND</span>
+                                </div>
+                            )}
+
                             <div className="flex justify-between">
-                                <span className="text-muted-foreground">{t('details.vat')} ({invoice.vatRate}%)</span>
-                                <span className="font-medium text-red-500">+ {Number(invoice.vatAmount || 0).toLocaleString()} TND</span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-muted-foreground">{t('details.withholding', { rate: invoice.rsRate })}</span>
+                                <span className="text-muted-foreground">{t('details.withholding', { rate: invoice.rsRate || 0 })}</span>
                                 <span className="font-medium text-green-600">- {Number(invoice.rsAmount || 0).toLocaleString()} TND</span>
                             </div>
                             <Separator className="my-2" />
