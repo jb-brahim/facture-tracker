@@ -14,7 +14,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { toast } from "react-hot-toast"
-import { Upload, X, Building2, Calculator, FileText, Plus, Sparkles, Loader2, Trash2, Zap, History, TrendingUp, Search } from "lucide-react"
+import { Upload, X, Building2, Calculator, FileText, Plus, Sparkles, Loader2, Trash2, Zap, History, TrendingUp, Search, Check, ChevronsUpDown } from "lucide-react"
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from "@/components/ui/command"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { cn } from "@/lib/utils"
 import { useRouter } from "next/navigation"
 import { Label } from "@/components/ui/label"
 import { useTranslation } from "react-i18next"
@@ -64,21 +67,12 @@ export default function NewInvoicePage() {
   }, [user, loading, router])
 
   // Supplier Selection Logic
-  const [fiscalSearch, setFiscalSearch] = useState("")
-  const [showSuggestions, setShowSuggestions] = useState(false)
-
-  const topSuppliers = suppliers ? [...suppliers].sort((a: any, b: any) => (b.invoiceCount || 0) - (a.invoiceCount || 0)).slice(0, 3) : []
-  const lastSupplier = suppliers ? [...suppliers].sort((a: any, b: any) => new Date(b.lastUsedAt || 0).getTime() - new Date(a.lastUsedAt || 0).getTime())[0] : null
-
-  const filteredSuppliers = fiscalSearch
-    ? suppliers?.filter((s: any) => s.matriculeFiscale?.toLowerCase().includes(fiscalSearch.toLowerCase()))
-    : []
-
-  const handleSelectSupplier = (supplierId: string) => {
-    setValue("supplier", supplierId)
-    setFiscalSearch("")
-    setShowSuggestions(false)
-  }
+  const [open, setOpen] = useState(false)
+  // Compute recent/top suppliers
+  const { topSuppliers, lastSupplier } = suppliers ? {
+    topSuppliers: [...suppliers].sort((a: any, b: any) => (b.invoiceCount || 0) - (a.invoiceCount || 0)).slice(0, 3),
+    lastSupplier: [...suppliers].sort((a: any, b: any) => new Date(b.lastUsedAt || 0).getTime() - new Date(a.lastUsedAt || 0).getTime())[0]
+  } : { topSuppliers: [], lastSupplier: null }
 
   if (loading || user?.role !== "accountant") return null
 
@@ -252,45 +246,6 @@ export default function NewInvoicePage() {
                   <Building2 className="h-5 w-5 text-primary" /> {t('invoices.new.generalInfo')}
                 </h3>
                 <div className="space-y-3">
-                  {/* Quick Select Section */}
-                  {(topSuppliers.length > 0 || lastSupplier) && (
-                    <div className="bg-accent/10 rounded-xl p-3 space-y-2 border border-border/50">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                        <Zap className="h-3 w-3 text-amber-500" /> Quick Select
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {lastSupplier && (
-                          <div
-                            onClick={() => handleSelectSupplier(lastSupplier.id || lastSupplier._id)}
-                            className="cursor-pointer group flex items-center gap-2 bg-background border border-border/50 hover:border-primary/50 hover:bg-primary/5 rounded-lg px-2.5 py-1.5 transition-all"
-                          >
-                            <div className="h-6 w-6 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
-                              <History className="h-3 w-3" />
-                            </div>
-                            <div className="flex flex-col">
-                              <span className="text-[10px] text-muted-foreground font-medium uppercase">Last Used</span>
-                              <span className="text-xs font-bold text-foreground group-hover:text-primary truncate max-w-[100px]">{lastSupplier.name}</span>
-                            </div>
-                          </div>
-                        )}
-                        {topSuppliers.map((s: any) => (
-                          <div
-                            key={s.id || s._id}
-                            onClick={() => handleSelectSupplier(s.id || s._id)}
-                            className="cursor-pointer group flex items-center gap-2 bg-background border border-border/50 hover:border-primary/50 hover:bg-primary/5 rounded-lg px-2.5 py-1.5 transition-all"
-                          >
-                            <div className="h-6 w-6 rounded-full bg-amber-100 flex items-center justify-center text-amber-600">
-                              <TrendingUp className="h-3 w-3" />
-                            </div>
-                            <div className="flex flex-col">
-                              <span className="text-[10px] text-muted-foreground font-medium uppercase">Frequent</span>
-                              <span className="text-xs font-bold text-foreground group-hover:text-primary truncate max-w-[100px]">{s.name}</span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
 
                   <div className="flex items-center justify-between">
                     <Label className="text-sm font-semibold">{t('invoices.new.supplier')}</Label>
@@ -303,25 +258,120 @@ export default function NewInvoicePage() {
                       }
                     />
                   </div>
-                  <div className="relative group">
-                    <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                    <select
-                      {...register("supplier")}
-                      className="w-full pl-10 rounded-xl border border-border/50 bg-background/50 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all appearance-none cursor-pointer"
-                    >
-                      <option value="">{t('invoices.new.selectSupplier')}</option>
-                      {suppliers?.map((s: any, idx: number) => (
-                        <option key={s.id || s._id || idx} value={s.id || s._id}>
-                          {s.name}
-                        </option>
-                      ))}
-                    </select>
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                      <svg className="h-4 w-4 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </div>
-                  </div>
+
+                  <Popover open={open} onOpenChange={setOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={open}
+                        className="w-full justify-between h-12 rounded-xl bg-background/50 border-border/50 hover:bg-accent/10 hover:text-accent-foreground items-center px-4"
+                      >
+                        <div className="flex flex-col items-start gap-0.5 overflow-hidden">
+                          {selectedSupplier ? (
+                            <>
+                              <span className="font-semibold text-sm truncate w-full text-left">{selectedSupplier.name}</span>
+                              <span className="text-[10px] text-muted-foreground font-mono">{selectedSupplier.matriculeFiscale}</span>
+                            </>
+                          ) : (
+                            <span className="text-muted-foreground">{t('invoices.new.selectSupplier')}</span>
+                          )}
+                        </div>
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[400px] p-0" align="start">
+                      <Command>
+                        <CommandInput placeholder="Search supplier or tax ID..." />
+                        <CommandList>
+                          <CommandEmpty>No supplier found.</CommandEmpty>
+
+                          {/* Quick Access Group */}
+                          {(lastSupplier || topSuppliers.length > 0) && (
+                            <CommandGroup heading="Quick Access">
+                              {lastSupplier && (
+                                <CommandItem
+                                  value={`${lastSupplier.name} ${lastSupplier.matriculeFiscale} last used`}
+                                  onSelect={() => {
+                                    setValue("supplier", lastSupplier.id || lastSupplier._id)
+                                    setOpen(false)
+                                  }}
+                                  className="cursor-pointer"
+                                >
+                                  <History className="mr-2 h-4 w-4 text-blue-500" />
+                                  <div className="flex flex-col">
+                                    <span className="font-medium">{lastSupplier.name}</span>
+                                    <span className="text-xs text-muted-foreground">Last Used</span>
+                                  </div>
+                                  <Check
+                                    className={cn(
+                                      "ml-auto h-4 w-4",
+                                      selectedSupplierId === (lastSupplier.id || lastSupplier._id) ? "opacity-100" : "opacity-0"
+                                    )}
+                                  />
+                                </CommandItem>
+                              )}
+                              {topSuppliers.map((s: any) => {
+                                // Avoid duplicate if last supplier is also in top 3
+                                if (lastSupplier && (s.id || s._id) === (lastSupplier.id || lastSupplier._id)) return null;
+                                return (
+                                  <CommandItem
+                                    key={`top-${s.id || s._id}`}
+                                    value={`${s.name} ${s.matriculeFiscale} frequent`}
+                                    onSelect={() => {
+                                      setValue("supplier", s.id || s._id)
+                                      setOpen(false)
+                                    }}
+                                    className="cursor-pointer"
+                                  >
+                                    <TrendingUp className="mr-2 h-4 w-4 text-amber-500" />
+                                    <div className="flex flex-col">
+                                      <span className="font-medium">{s.name}</span>
+                                      <span className="text-xs text-muted-foreground">Frequent</span>
+                                    </div>
+                                    <Check
+                                      className={cn(
+                                        "ml-auto h-4 w-4",
+                                        selectedSupplierId === (s.id || s._id) ? "opacity-100" : "opacity-0"
+                                      )}
+                                    />
+                                  </CommandItem>
+                                )
+                              })}
+                            </CommandGroup>
+                          )}
+                          <CommandSeparator />
+
+                          <CommandGroup heading="All Suppliers">
+                            {suppliers?.map((s: any) => (
+                              <CommandItem
+                                key={s.id || s._id}
+                                value={`${s.name} ${s.matriculeFiscale}`}
+                                onSelect={() => {
+                                  setValue("supplier", s.id || s._id)
+                                  setOpen(false)
+                                }}
+                                className="cursor-pointer"
+                              >
+                                <Building2 className="mr-2 h-4 w-4 opacity-50" />
+                                <div className="flex flex-col">
+                                  <span className="font-medium">{s.name}</span>
+                                  {s.matriculeFiscale && <span className="text-xs text-muted-foreground font-mono">{s.matriculeFiscale}</span>}
+                                </div>
+                                <Check
+                                  className={cn(
+                                    "ml-auto h-4 w-4",
+                                    selectedSupplierId === (s.id || s._id) ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+
                   {errors.supplier && <p className="text-xs text-destructive">{errors.supplier.message}</p>}
                 </div>
 
@@ -332,43 +382,10 @@ export default function NewInvoicePage() {
                   </div>
                 )}
 
-                {/* Fiscal ID Search */}
-                <div className="space-y-2 relative">
-                  <Label className="text-xs font-semibold text-muted-foreground">Find by Matricule Fiscale</Label>
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      placeholder="Type to search..."
-                      value={fiscalSearch}
-                      onChange={(e) => {
-                        setFiscalSearch(e.target.value)
-                        setShowSuggestions(true)
-                      }}
-                      onFocus={() => setShowSuggestions(true)}
-                      className="pl-9 h-9 text-sm rounded-xl bg-background/50"
-                    />
-                  </div>
-                  {showSuggestions && fiscalSearch && filteredSuppliers?.length > 0 && (
-                    <div className="absolute z-10 w-full mt-1 bg-background border border-border rounded-xl shadow-xl max-h-48 overflow-y-auto">
-                      {filteredSuppliers.map((s: any) => (
-                        <div
-                          key={s.id || s._id}
-                          onClick={() => handleSelectSupplier(s.id || s._id)}
-                          className="px-3 py-2 hover:bg-accent cursor-pointer flex justify-between items-center text-sm"
-                        >
-                          <span className="font-medium">{s.name}</span>
-                          <span className="font-mono text-xs text-muted-foreground">{s.matriculeFiscale}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <Label className="text-sm font-semibold">{t('invoices.new.site')}</Label>
                     <CreateSiteDialog
-                      onSuccess={(newSite) => setValue("site", newSite._id)}
                       trigger={
                         <Button type="button" variant="ghost" size="sm" className="h-7 text-xs text-primary hover:text-primary hover:bg-primary/10 rounded-lg px-2">
                           <Plus className="h-3 w-3 mr-1" /> {t('invoices.new.newSite')}
