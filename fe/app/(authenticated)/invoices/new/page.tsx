@@ -68,6 +68,7 @@ export default function NewInvoicePage() {
 
   // Supplier Selection Logic
   const [open, setOpen] = useState(false)
+  const [searchValue, setSearchValue] = useState("")
   // Compute recent/top suppliers
   const { topSuppliers, lastSupplier } = suppliers ? {
     topSuppliers: [...suppliers].sort((a: any, b: any) => (b.invoiceCount || 0) - (a.invoiceCount || 0)).slice(0, 3),
@@ -280,40 +281,45 @@ export default function NewInvoicePage() {
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-[400px] p-0" align="start">
-                      <Command>
-                        <CommandInput placeholder="Search supplier or tax ID..." />
+                    <PopoverContent className="w-[400px] p-0" align="start" side="bottom" avoidCollisions={false}>
+                      <Command shouldFilter={false}>
+                        <CommandInput placeholder="Search supplier or tax ID..." value={searchValue} onValueChange={setSearchValue} />
                         <CommandList>
                           <CommandEmpty>No supplier found.</CommandEmpty>
 
-                          {/* Quick Access Group */}
+                          {/* Quick Access Group - Always Visible (filtered by search if exists) */}
                           {(lastSupplier || topSuppliers.length > 0) && (
                             <CommandGroup heading="Quick Access">
                               {lastSupplier && (
-                                <CommandItem
-                                  value={`${lastSupplier.name} ${lastSupplier.matriculeFiscale} last used`}
-                                  onSelect={() => {
-                                    setValue("supplier", lastSupplier.id || lastSupplier._id)
-                                    setOpen(false)
-                                  }}
-                                  className="cursor-pointer"
-                                >
-                                  <History className="mr-2 h-4 w-4 text-blue-500" />
-                                  <div className="flex flex-col">
-                                    <span className="font-medium">{lastSupplier.name}</span>
-                                    <span className="text-xs text-muted-foreground">Last Used</span>
-                                  </div>
-                                  <Check
-                                    className={cn(
-                                      "ml-auto h-4 w-4",
-                                      selectedSupplierId === (lastSupplier.id || lastSupplier._id) ? "opacity-100" : "opacity-0"
-                                    )}
-                                  />
-                                </CommandItem>
+                                (!searchValue || lastSupplier.name.toLowerCase().includes(searchValue.toLowerCase()) || lastSupplier.matriculeFiscale.includes(searchValue)) && (
+                                  <CommandItem
+                                    value={`${lastSupplier.name} ${lastSupplier.matriculeFiscale} last used`}
+                                    onSelect={() => {
+                                      setValue("supplier", lastSupplier.id || lastSupplier._id)
+                                      setOpen(false)
+                                      setSearchValue("")
+                                    }}
+                                    className="cursor-pointer"
+                                  >
+                                    <History className="mr-2 h-4 w-4 text-blue-500" />
+                                    <div className="flex flex-col">
+                                      <span className="font-medium">{lastSupplier.name}</span>
+                                      <span className="text-xs text-muted-foreground">Last Used</span>
+                                    </div>
+                                    <Check
+                                      className={cn(
+                                        "ml-auto h-4 w-4",
+                                        selectedSupplierId === (lastSupplier.id || lastSupplier._id) ? "opacity-100" : "opacity-0"
+                                      )}
+                                    />
+                                  </CommandItem>
+                                )
                               )}
                               {topSuppliers.map((s: any) => {
                                 // Avoid duplicate if last supplier is also in top 3
                                 if (lastSupplier && (s.id || s._id) === (lastSupplier.id || lastSupplier._id)) return null;
+                                if (searchValue && !s.name.toLowerCase().includes(searchValue.toLowerCase()) && !s.matriculeFiscale.includes(searchValue)) return null;
+
                                 return (
                                   <CommandItem
                                     key={`top-${s.id || s._id}`}
@@ -321,6 +327,7 @@ export default function NewInvoicePage() {
                                     onSelect={() => {
                                       setValue("supplier", s.id || s._id)
                                       setOpen(false)
+                                      setSearchValue("")
                                     }}
                                     className="cursor-pointer"
                                   >
@@ -340,33 +347,39 @@ export default function NewInvoicePage() {
                               })}
                             </CommandGroup>
                           )}
-                          <CommandSeparator />
 
-                          <CommandGroup heading="All Suppliers">
-                            {suppliers?.map((s: any) => (
-                              <CommandItem
-                                key={s.id || s._id}
-                                value={`${s.name} ${s.matriculeFiscale}`}
-                                onSelect={() => {
-                                  setValue("supplier", s.id || s._id)
-                                  setOpen(false)
-                                }}
-                                className="cursor-pointer"
-                              >
-                                <Building2 className="mr-2 h-4 w-4 opacity-50" />
-                                <div className="flex flex-col">
-                                  <span className="font-medium">{s.name}</span>
-                                  {s.matriculeFiscale && <span className="text-xs text-muted-foreground font-mono">{s.matriculeFiscale}</span>}
-                                </div>
-                                <Check
-                                  className={cn(
-                                    "ml-auto h-4 w-4",
-                                    selectedSupplierId === (s.id || s._id) ? "opacity-100" : "opacity-0"
-                                  )}
-                                />
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
+                          {/* All Suppliers Group - Only Visible When Searching */}
+                          {searchValue && (
+                            <>
+                              <CommandSeparator />
+                              <CommandGroup heading="All Suppliers">
+                                {suppliers?.filter((s: any) => s.name.toLowerCase().includes(searchValue.toLowerCase()) || s.matriculeFiscale.includes(searchValue)).map((s: any) => (
+                                  <CommandItem
+                                    key={s.id || s._id}
+                                    value={`${s.name} ${s.matriculeFiscale}`}
+                                    onSelect={() => {
+                                      setValue("supplier", s.id || s._id)
+                                      setOpen(false)
+                                      setSearchValue("")
+                                    }}
+                                    className="cursor-pointer"
+                                  >
+                                    <Building2 className="mr-2 h-4 w-4 opacity-50" />
+                                    <div className="flex flex-col">
+                                      <span className="font-medium">{s.name}</span>
+                                      {s.matriculeFiscale && <span className="text-xs text-muted-foreground font-mono">{s.matriculeFiscale}</span>}
+                                    </div>
+                                    <Check
+                                      className={cn(
+                                        "ml-auto h-4 w-4",
+                                        selectedSupplierId === (s.id || s._id) ? "opacity-100" : "opacity-0"
+                                      )}
+                                    />
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </>
+                          )}
                         </CommandList>
                       </Command>
                     </PopoverContent>
