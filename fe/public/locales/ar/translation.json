@@ -82,7 +82,22 @@
             "scanning": "جارٍ مسح الفاتورة...",
             "remove": "إزالة",
             "submit": "إرسال الفاتورة",
-            "submitting": "جارٍ الإنشاء..."
+            "submitting": "جارٍ الإنشاء...",
+            "quickAccess": "وصول سريع",
+            "lastUsed": "آخر استخدام",
+            "frequent": "متكرر",
+            "allSuppliers": "جميع الموردين",
+            "findByFiscalId": "البحث عن طريق المعرف الضريبي",
+            "typeToSearch": "اكتب للبحث...",
+            "searchPlaceholder": "البحث عن مورد أو معرف ضريبي...",
+            "noSupplierFound": "لم يتم العثور على مورد.",
+            "vatBreakdown": "تفاصيل الضريبة",
+            "addRow": "إضافة صف",
+            "rate": "نسبة %",
+            "vatAmountCol": "مبلغ الضريبة",
+            "totalHt": "إجمالي HT",
+            "totalVat": "إجمالي الضريبة",
+            "timbre": "رسوم الطوابع"
         }
     },
     "suppliers": {

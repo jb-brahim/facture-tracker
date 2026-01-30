@@ -82,7 +82,22 @@
             "scanning": "Scanning Invoice...",
             "remove": "Remove",
             "submit": "Submit Invoice",
-            "submitting": "Creating..."
+            "submitting": "Creating...",
+            "quickAccess": "Quick Access",
+            "lastUsed": "Last Used",
+            "frequent": "Frequent",
+            "allSuppliers": "All Suppliers",
+            "findByFiscalId": "Find by Tax ID",
+            "typeToSearch": "Type to search...",
+            "searchPlaceholder": "Search supplier or tax ID...",
+            "noSupplierFound": "No supplier found.",
+            "vatBreakdown": "VAT Breakdown",
+            "addRow": "Add Row",
+            "rate": "Rate %",
+            "vatAmountCol": "VAT Amount",
+            "totalHt": "Total HT",
+            "totalVat": "Total VAT",
+            "timbre": "Stamp Duty (Timbre)"
         }
     },
     "suppliers": {

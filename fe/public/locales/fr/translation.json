@@ -82,7 +82,22 @@
             "scanning": "Scan de la facture...",
             "remove": "Supprimer",
             "submit": "Soumettre la Facture",
-            "submitting": "Création..."
+            "submitting": "Création...",
+            "quickAccess": "Accès Rapide",
+            "lastUsed": "Dernier Utilisé",
+            "frequent": "Fréquent",
+            "allSuppliers": "Tous les Fournisseurs",
+            "findByFiscalId": "Rechercher par Matricule Fiscale",
+            "typeToSearch": "Tapez pour rechercher...",
+            "searchPlaceholder": "Chercher fournisseur ou matricule...",
+            "noSupplierFound": "Aucun fournisseur trouvé.",
+            "vatBreakdown": "Détail TVA",
+            "addRow": "Ajouter Ligne",
+            "rate": "Taux %",
+            "vatAmountCol": "Montant TVA",
+            "totalHt": "Total HT",
+            "totalVat": "Total TVA",
+            "timbre": "Droit de Timbre"
         }
     },
     "suppliers": {
