@@ -268,48 +268,10 @@ export default function NewInvoicePage() {
                   <Building2 className="h-5 w-5 text-primary" /> {t('invoices.new.generalInfo')}
                 </h3>
                 <div className="space-y-3">
-                  {/* Quick Select Section */}
-                  {(topSuppliers.length > 0 || lastSupplier) && (
-                    <div className="bg-accent/10 rounded-xl p-3 space-y-2 border border-border/50">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                        <Zap className="h-3 w-3 text-amber-500" /> {t('invoices.new.quickAccess')}
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {lastSupplier && (
-                          <div
-                            onClick={() => handleSelectSupplier(lastSupplier.id || lastSupplier._id)}
-                            className="cursor-pointer group flex items-center gap-2 bg-background border border-border/50 hover:border-primary/50 hover:bg-primary/5 rounded-lg px-2.5 py-1.5 transition-all"
-                          >
-                            <div className="h-6 w-6 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
-                              <History className="h-3 w-3" />
-                            </div>
-                            <div className="flex flex-col">
-                              <span className="text-[10px] text-muted-foreground font-medium uppercase">{t('invoices.new.lastUsed')}</span>
-                              <span className="text-xs font-bold text-foreground group-hover:text-primary truncate max-w-[100px]">{lastSupplier.name}</span>
-                            </div>
-                          </div>
-                        )}
-                        {topSuppliers.map((s: any) => (
-                          <div
-                            key={s.id || s._id}
-                            onClick={() => handleSelectSupplier(s.id || s._id)}
-                            className="cursor-pointer group flex items-center gap-2 bg-background border border-border/50 hover:border-primary/50 hover:bg-primary/5 rounded-lg px-2.5 py-1.5 transition-all"
-                          >
-                            <div className="h-6 w-6 rounded-full bg-amber-100 flex items-center justify-center text-amber-600">
-                              <TrendingUp className="h-3 w-3" />
-                            </div>
-                            <div className="flex flex-col">
-                              <span className="text-[10px] text-muted-foreground font-medium uppercase">{t('invoices.new.frequent')}</span>
-                              <span className="text-xs font-bold text-foreground group-hover:text-primary truncate max-w-[100px]">{s.name}</span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+
 
                   <div className="flex items-center justify-between">
-                    <Label className="text-sm font-semibold">{t('invoices.new.supplier')}</Label>
+                    <Label className="text-sm font-semibold">{t('invoices.supplier')}</Label>
                     <CreateSupplierDialog
                       onSuccess={(newSupplier) => setValue("supplier", newSupplier.id || newSupplier._id)}
                       trigger={
@@ -520,7 +482,7 @@ export default function NewInvoicePage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label>{t('invoices.new.reference')}</Label>
+                  <Label>{t('invoices.reference')}</Label>
                   <Input {...register("supplierReference")} placeholder="INV-202X-..." className="rounded-xl bg-background/50" autoComplete="off" />
                   {errors.supplierReference && <p className="text-xs text-destructive">{errors.supplierReference.message}</p>}
                 </div>
