@@ -104,28 +104,21 @@ export default function NewInvoicePage() {
   const rsRate = watch("rsRate")
   const timbre = watch("timbre")
 
-  useEffect(() => {
+  // Shared calculation logic
+  const calculateTotals = (currentVatDetails: any[], currentRsRate: string, currentTimbre: string) => {
     let totalHT = 0
     let totalVAT = 0
-    const stamp = parseFloat(timbre) || 0
+    const stamp = parseFloat(currentTimbre) || 0
 
-    const updatedVatDetails = vatDetails.map((detail, index) => {
+    currentVatDetails.forEach((detail) => {
       const base = parseFloat(detail.base) || 0
-      const rate = parseFloat(detail.rate) || 0
-      const amount = (base * rate) / 100
-
+      const amount = parseFloat(detail.amount) || 0
       totalHT += base
       totalVAT += amount
-
-      // Only update if amount changed to avoid infinite loops
-      if (detail.amount !== amount.toFixed(3)) {
-        setValue(`vatDetails.${index}.amount`, amount.toFixed(3))
-      }
-      return { ...detail, amount: amount.toFixed(3) }
     })
 
     const totalTTC = totalHT + totalVAT + stamp
-    const rsPercent = parseFloat(rsRate) || 0
+    const rsPercent = parseFloat(currentRsRate) || 0
     const calculatedRs = (totalHT * rsPercent) / 100
     const netPayable = totalTTC - calculatedRs
 
@@ -134,11 +127,24 @@ export default function NewInvoicePage() {
     setValue("amount", totalTTC.toFixed(3))
     setValue("rsAmount", calculatedRs.toFixed(3))
     setValue("netPayable", netPayable.toFixed(3))
+  }
 
-    // For backward compatibility, set vatRate to the first row's rate if exists
-    if (vatDetails.length > 0) {
-      setValue("vatRate", vatDetails[0].rate)
-    }
+  useEffect(() => {
+    // Recalculate row amounts first if needed (kept from original logic)
+    const updatedVatDetails = vatDetails.map((detail, index) => {
+      const base = parseFloat(detail.base) || 0
+      const rate = parseFloat(detail.rate) || 0
+      const amount = (base * rate) / 100
+
+      // Update amount if changed
+      if (detail.amount !== amount.toFixed(3)) {
+        setValue(`vatDetails.${index}.amount`, amount.toFixed(3))
+        return { ...detail, amount: amount.toFixed(3) }
+      }
+      return detail
+    })
+
+    calculateTotals(updatedVatDetails, rsRate, timbre)
   }, [vatDetails, rsRate, timbre, setValue])
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -484,10 +490,22 @@ export default function NewInvoicePage() {
                             // Update form value
                             setValue(`vatDetails.${index}.base`, formattedValue)
 
-                            // Recalculate VAT immediately
+                            // Recalculate Row VAT immediately
                             const rate = parseFloat(getValues(`vatDetails.${index}.rate`)) || 0
                             const vatAmount = (floatValue * rate) / 100
                             setValue(`vatDetails.${index}.amount`, vatAmount.toFixed(3))
+
+                            // Recalculate ALL totals immediately (Synchronous Update)
+                            const currentVatDetails = getValues("vatDetails")
+                            // Manually update the current index in this temporary copy because getValues might still have old state
+                            // Actually wait, setValue usually updates synchronous for check? 
+                            // To be safe, we perform the update in the copy logic:
+                            currentVatDetails[index] = {
+                              ...currentVatDetails[index],
+                              base: formattedValue,
+                              amount: vatAmount.toFixed(3)
+                            }
+                            calculateTotals(currentVatDetails, getValues("rsRate"), getValues("timbre"))
                           }}
                           className="h-9 rounded-lg bg-background/50 text-sm font-mono tracking-wide"
                           placeholder="0.000"
