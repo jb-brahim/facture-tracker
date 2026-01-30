@@ -83,6 +83,7 @@ export default function NewInvoicePage() {
     setValue,
     watch,
     control,
+    getValues,
     formState: { errors },
   } = useForm<InvoiceFormValues>({
     resolver: zodResolver(invoiceSchema),
@@ -429,7 +430,7 @@ export default function NewInvoicePage() {
 
                 <div className="space-y-2">
                   <Label>{t('invoices.new.reference')}</Label>
-                  <Input {...register("supplierReference")} placeholder="INV-202X-..." className="rounded-xl bg-background/50" />
+                  <Input {...register("supplierReference")} placeholder="INV-202X-..." className="rounded-xl bg-background/50" autoComplete="off" />
                   {errors.supplierReference && <p className="text-xs text-destructive">{errors.supplierReference.message}</p>}
                 </div>
                 <div className="space-y-2">
@@ -464,10 +465,31 @@ export default function NewInvoicePage() {
                       <div className="col-span-4 space-y-1.5">
                         <Label className="text-[10px] uppercase font-bold text-muted-foreground">{t('invoices.new.ht')}</Label>
                         <Input
-                          type="number"
-                          step="0.001"
-                          {...register(`vatDetails.${index}.base` as const)}
-                          className="h-9 rounded-lg bg-background/50 text-sm"
+                          type="text"
+                          inputMode="numeric"
+                          value={watch(`vatDetails.${index}.base` as const)}
+                          onChange={(e) => {
+                            // Strip all non-numeric characters
+                            const rawValue = e.target.value.replace(/\D/g, "")
+
+                            // Parse as integer (handle empty string as 0)
+                            const intValue = parseInt(rawValue, 10) || 0
+
+                            // Convert to decimal (divide by 1000)
+                            const floatValue = intValue / 1000
+
+                            // Format key logic: ensure 3 decimal places
+                            const formattedValue = floatValue.toFixed(3)
+
+                            // Update form value
+                            setValue(`vatDetails.${index}.base`, formattedValue)
+
+                            // Recalculate VAT immediately
+                            const rate = parseFloat(getValues(`vatDetails.${index}.rate`)) || 0
+                            const vatAmount = (floatValue * rate) / 100
+                            setValue(`vatDetails.${index}.amount`, vatAmount.toFixed(3))
+                          }}
+                          className="h-9 rounded-lg bg-background/50 text-sm font-mono tracking-wide"
                           placeholder="0.000"
                         />
                       </div>
