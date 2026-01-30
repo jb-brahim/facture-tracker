@@ -27,6 +27,9 @@ const SupplierSchema = new mongoose.Schema({
     createdAt: {
         type: Date,
         default: Date.now
+    },
+    lastUsedAt: {
+        type: Date
     }
 });
 

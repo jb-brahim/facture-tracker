@@ -45,6 +45,9 @@ const createInvoice = async (data, user) => {
         $inc: {
             totalAmount: data.amount,
             invoiceCount: 1
+        },
+        $set: {
+            lastUsedAt: Date.now()
         }
     });
 
