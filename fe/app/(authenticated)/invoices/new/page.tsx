@@ -69,6 +69,8 @@ export default function NewInvoicePage() {
   // Supplier Selection Logic
   const [open, setOpen] = useState(false)
   const [searchValue, setSearchValue] = useState("")
+  const [fiscalSearch, setFiscalSearch] = useState("")
+  const [showSuggestions, setShowSuggestions] = useState(false)
   // Compute recent/top suppliers
   const { topSuppliers, lastSupplier } = suppliers ? {
     topSuppliers: [...suppliers].sort((a: any, b: any) => (b.invoiceCount || 0) - (a.invoiceCount || 0)).slice(0, 3),
@@ -233,6 +235,18 @@ export default function NewInvoicePage() {
   const selectedSupplierId = watch("supplier")
   const selectedSupplier = suppliers?.find((s: any) => s.id === selectedSupplierId || s._id === selectedSupplierId)
 
+  const handleSelectSupplier = (supplierId: string) => {
+    setValue("supplier", supplierId)
+    setOpen(false)
+    setSearchValue("")
+    setFiscalSearch("")
+    setShowSuggestions(false)
+  }
+
+  const filteredSuppliers = suppliers?.filter((s: any) =>
+    s.matriculeFiscale.includes(fiscalSearch) && s.matriculeFiscale !== selectedSupplier?.matriculeFiscale
+  )
+
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-12">
       <div className="space-y-2">
@@ -254,6 +268,45 @@ export default function NewInvoicePage() {
                   <Building2 className="h-5 w-5 text-primary" /> {t('invoices.new.generalInfo')}
                 </h3>
                 <div className="space-y-3">
+                  {/* Quick Select Section */}
+                  {(topSuppliers.length > 0 || lastSupplier) && (
+                    <div className="bg-accent/10 rounded-xl p-3 space-y-2 border border-border/50">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                        <Zap className="h-3 w-3 text-amber-500" /> {t('invoices.new.quickAccess')}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {lastSupplier && (
+                          <div
+                            onClick={() => handleSelectSupplier(lastSupplier.id || lastSupplier._id)}
+                            className="cursor-pointer group flex items-center gap-2 bg-background border border-border/50 hover:border-primary/50 hover:bg-primary/5 rounded-lg px-2.5 py-1.5 transition-all"
+                          >
+                            <div className="h-6 w-6 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
+                              <History className="h-3 w-3" />
+                            </div>
+                            <div className="flex flex-col">
+                              <span className="text-[10px] text-muted-foreground font-medium uppercase">{t('invoices.new.lastUsed')}</span>
+                              <span className="text-xs font-bold text-foreground group-hover:text-primary truncate max-w-[100px]">{lastSupplier.name}</span>
+                            </div>
+                          </div>
+                        )}
+                        {topSuppliers.map((s: any) => (
+                          <div
+                            key={s.id || s._id}
+                            onClick={() => handleSelectSupplier(s.id || s._id)}
+                            className="cursor-pointer group flex items-center gap-2 bg-background border border-border/50 hover:border-primary/50 hover:bg-primary/5 rounded-lg px-2.5 py-1.5 transition-all"
+                          >
+                            <div className="h-6 w-6 rounded-full bg-amber-100 flex items-center justify-center text-amber-600">
+                              <TrendingUp className="h-3 w-3" />
+                            </div>
+                            <div className="flex flex-col">
+                              <span className="text-[10px] text-muted-foreground font-medium uppercase">{t('invoices.new.frequent')}</span>
+                              <span className="text-xs font-bold text-foreground group-hover:text-primary truncate max-w-[100px]">{s.name}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   <div className="flex items-center justify-between">
                     <Label className="text-sm font-semibold">{t('invoices.new.supplier')}</Label>
@@ -290,13 +343,13 @@ export default function NewInvoicePage() {
                     </PopoverTrigger>
                     <PopoverContent className="w-[400px] p-0" align="start" side="bottom" avoidCollisions={false}>
                       <Command shouldFilter={false}>
-                        <CommandInput placeholder="Search supplier or tax ID..." value={searchValue} onValueChange={setSearchValue} />
+                        <CommandInput placeholder={t('invoices.new.searchPlaceholder')} value={searchValue} onValueChange={setSearchValue} />
                         <CommandList>
-                          <CommandEmpty>No supplier found.</CommandEmpty>
+                          <CommandEmpty>{t('invoices.new.noSupplierFound')}</CommandEmpty>
 
                           {/* Quick Access Group - Always Visible (filtered by search if exists) */}
                           {(lastSupplier || topSuppliers.length > 0) && (
-                            <CommandGroup heading="Quick Access">
+                            <CommandGroup heading={t('invoices.new.quickAccess')}>
                               {lastSupplier && (
                                 (!searchValue || lastSupplier.name.toLowerCase().includes(searchValue.toLowerCase()) || lastSupplier.matriculeFiscale.includes(searchValue)) && (
                                   <CommandItem
@@ -311,7 +364,7 @@ export default function NewInvoicePage() {
                                     <History className="mr-2 h-4 w-4 text-blue-500" />
                                     <div className="flex flex-col">
                                       <span className="font-medium">{lastSupplier.name}</span>
-                                      <span className="text-xs text-muted-foreground">Last Used</span>
+                                      <span className="text-xs text-muted-foreground">{t('invoices.new.lastUsed')}</span>
                                     </div>
                                     <Check
                                       className={cn(
@@ -341,7 +394,7 @@ export default function NewInvoicePage() {
                                     <TrendingUp className="mr-2 h-4 w-4 text-amber-500" />
                                     <div className="flex flex-col">
                                       <span className="font-medium">{s.name}</span>
-                                      <span className="text-xs text-muted-foreground">Frequent</span>
+                                      <span className="text-xs text-muted-foreground">{t('invoices.new.frequent')}</span>
                                     </div>
                                     <Check
                                       className={cn(
@@ -359,7 +412,7 @@ export default function NewInvoicePage() {
                           {searchValue && (
                             <>
                               <CommandSeparator />
-                              <CommandGroup heading="All Suppliers">
+                              <CommandGroup heading={t('invoices.new.allSuppliers')}>
                                 {suppliers?.filter((s: any) => s.name.toLowerCase().includes(searchValue.toLowerCase()) || s.matriculeFiscale.includes(searchValue)).map((s: any) => (
                                   <CommandItem
                                     key={s.id || s._id}
@@ -397,10 +450,42 @@ export default function NewInvoicePage() {
 
                 {selectedSupplier && (
                   <div className="p-3 bg-accent/20 rounded-xl space-y-1">
-                    <Label className="text-xs text-muted-foreground">Matricule Fiscale</Label>
+                    <Label className="text-xs text-muted-foreground">{t('suppliers.fiscalId')}</Label>
                     <p className="font-mono text-sm font-medium">{selectedSupplier.matriculeFiscale || "N/A"}</p>
                   </div>
                 )}
+
+                {/* Fiscal ID Search */}
+                <div className="space-y-2 relative">
+                  <Label className="text-xs font-semibold text-muted-foreground">{t('invoices.new.findByFiscalId')}</Label>
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder={t('invoices.new.typeToSearch')}
+                      value={fiscalSearch}
+                      onChange={(e) => {
+                        setFiscalSearch(e.target.value)
+                        setShowSuggestions(true)
+                      }}
+                      onFocus={() => setShowSuggestions(true)}
+                      className="pl-9 h-9 text-sm rounded-xl bg-background/50"
+                    />
+                  </div>
+                  {showSuggestions && fiscalSearch && filteredSuppliers?.length > 0 && (
+                    <div className="absolute z-10 w-full mt-1 bg-background border border-border rounded-xl shadow-xl max-h-48 overflow-y-auto">
+                      {filteredSuppliers.map((s: any) => (
+                        <div
+                          key={s.id || s._id}
+                          onClick={() => handleSelectSupplier(s.id || s._id)}
+                          className="px-3 py-2 hover:bg-accent cursor-pointer flex justify-between items-center text-sm"
+                        >
+                          <span className="font-medium">{s.name}</span>
+                          <span className="font-mono text-xs text-muted-foreground">{s.matriculeFiscale}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
 
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
@@ -454,7 +539,7 @@ export default function NewInvoicePage() {
 
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <Label className="text-sm font-semibold">VAT Breakdown</Label>
+                    <Label className="text-sm font-semibold">{t('invoices.new.vatBreakdown')}</Label>
                     <Button
                       type="button"
                       variant="ghost"
@@ -462,7 +547,7 @@ export default function NewInvoicePage() {
                       className="h-7 text-xs text-primary hover:text-primary hover:bg-primary/10 rounded-lg px-2"
                       onClick={() => append({ base: "", rate: "19", amount: "" })}
                     >
-                      <Plus className="h-3 w-3 mr-1" /> Add Row
+                      <Plus className="h-3 w-3 mr-1" /> {t('invoices.new.addRow')}
                     </Button>
                   </div>
 
@@ -512,7 +597,7 @@ export default function NewInvoicePage() {
                         />
                       </div>
                       <div className="col-span-3 space-y-1.5">
-                        <Label className="text-[10px] uppercase font-bold text-muted-foreground">Rate %</Label>
+                        <Label className="text-[10px] uppercase font-bold text-muted-foreground">{t('invoices.new.rate')}</Label>
                         <select
                           {...register(`vatDetails.${index}.rate` as const)}
                           className="w-full h-9 rounded-lg border border-border/50 bg-background/50 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all appearance-none cursor-pointer"
@@ -524,7 +609,7 @@ export default function NewInvoicePage() {
                         </select>
                       </div>
                       <div className="col-span-4 space-y-1.5">
-                        <Label className="text-[10px] uppercase font-bold text-muted-foreground">VAT Amount</Label>
+                        <Label className="text-[10px] uppercase font-bold text-muted-foreground">{t('invoices.new.vatAmountCol')}</Label>
                         <Input
                           type="number"
                           step="0.001"
@@ -553,18 +638,18 @@ export default function NewInvoicePage() {
 
                 <div className="grid grid-cols-2 gap-4 pt-4 border-t border-border/50">
                   <div className="space-y-2">
-                    <Label className="text-xs uppercase font-bold text-muted-foreground">Total HT</Label>
+                    <Label className="text-xs uppercase font-bold text-muted-foreground">{t('invoices.new.totalHt')}</Label>
                     <Input type="number" step="0.001" {...register("preTaxAmount")} className="rounded-xl bg-background/20 font-medium" readOnly />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-xs uppercase font-bold text-muted-foreground">Total VAT</Label>
+                    <Label className="text-xs uppercase font-bold text-muted-foreground">{t('invoices.new.totalVat')}</Label>
                     <Input type="number" step="0.001" {...register("vatAmount")} className="rounded-xl bg-background/20 font-medium" readOnly />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label className="text-xs uppercase font-bold text-muted-foreground">Droit de Timbre</Label>
+                    <Label className="text-xs uppercase font-bold text-muted-foreground">{t('invoices.new.timbre')}</Label>
                     <Input type="number" step="0.001" {...register("timbre")} className="rounded-xl bg-background/50" />
                   </div>
                   <div className="space-y-2">
