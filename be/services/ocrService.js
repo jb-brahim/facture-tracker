@@ -23,8 +23,8 @@ exports.extractInvoiceData = async (fileBuffer, mimetype) => {
         // Re-initialize with the actual key to be safe, though the global one should work if env is present
         const activeGenAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
         // For Gemini, we can pass the buffer directly as inline data
-        // Use 'gemini-1.5-flash-001' (explicit version)
-        const model = activeGenAI.getGenerativeModel({ model: "gemini-1.5-flash-001" });
+        // switching to 'gemini-1.5-pro' to see if it's available
+        const model = activeGenAI.getGenerativeModel({ model: "gemini-1.5-pro" });
 
         const prompt = `
             Analyze this invoice document and extract the following information into a pure JSON object.
