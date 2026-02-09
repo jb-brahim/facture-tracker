@@ -1,6 +1,7 @@
 const Tesseract = require('tesseract.js');
 const sharp = require('sharp');
 const pdfParse = require('pdf-parse');
+const pdfImgConvert = require('pdf-img-convert');
 const AppError = require('../utils/AppError');
 
 /**
@@ -13,18 +14,34 @@ exports.extractInvoiceData = async (imageBuffer, mimetype) => {
     try {
         let text = '';
 
-        // Handle PDF files directly using pdf-parse
+        // Handle PDF files
         if (mimetype === 'application/pdf') {
             try {
+                // 1. Try fast text extraction (for digital PDFs)
                 const pdfData = await pdfParse(imageBuffer);
                 text = pdfData.text;
+
+                // 2. Fallback for Scanned PDFs (Images wrapped in PDF)
+                // If text is empty or too short, it's likely scanned.
+                if (!text || text.trim().length < 50) {
+                    console.log('PDF seems scanned (no text), converting to image...');
+                    // Convert PDF first page to Image array (Uint8Array)
+                    const outputImages = await pdfImgConvert.convert(imageBuffer, {
+                        page_numbers: [1], // Only first page
+                        base64: false
+                    });
+
+                    // outputImages[0] is a Uint8Array (Buffer-like)
+                    // Pass this image buffer to the image processing pipeline below
+                    const scannedImageBuffer = Buffer.from(outputImages[0]);
+
+                    // RECURSIVE CALL (treat as image now)
+                    // We pass 'image/png' (default output) as mimetype to trigger the else block
+                    return this.extractInvoiceData(scannedImageBuffer, 'image/png');
+                }
             } catch (pdfError) {
                 console.error('PDF Parse Error:', pdfError);
-                throw new AppError(`Failed to parse PDF: ${pdfError.message}. Ensure it is not password protected or corrupted.`, 400);
-            }
-
-            if (!text || text.trim().length < 10) {
-                throw new AppError('This PDF has no readable text (it might be a scanned image). Please upload a structured PDF or a JPG/PNG image.', 400);
+                throw new AppError(`Failed to parse PDF: ${pdfError.message}`, 400);
             }
         } else {
             // Handle Images (JPG, PNG) using Tesseract
@@ -50,7 +67,7 @@ exports.extractInvoiceData = async (imageBuffer, mimetype) => {
     } catch (error) {
         console.error('OCR Error:', error);
         if (error.isOperational) throw error;
-        throw new AppError('OCR Processing Failed. If the problem persists, try a different file format.', 500);
+        throw new AppError('OCR Processing Failed. Please try a clearer image.', 500);
     }
 };
 
