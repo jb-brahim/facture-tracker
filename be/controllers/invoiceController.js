@@ -147,7 +147,7 @@ exports.performOCR = catchAsync(async (req, res, next) => {
         return next(new AppError('Please upload an image for OCR', 400));
     }
 
-    const data = await ocrService.extractInvoiceData(req.file.buffer);
+    const data = await ocrService.extractInvoiceData(req.file.buffer, req.file.mimetype);
 
     res.status(200).json({
         success: true,

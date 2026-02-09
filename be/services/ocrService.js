@@ -1,48 +1,70 @@
 const Tesseract = require('tesseract.js');
 const sharp = require('sharp');
+const pdfParse = require('pdf-parse');
 const AppError = require('../utils/AppError');
 
 /**
  * Extracts key invoice data from an image buffer
- * @param {Buffer} imageBuffer 
+ * @param {Buffer} imageBuffer
+ * @param {string} mimetype // Added mimetype parameter
  * @returns {Promise<Object>} Extracted data
  */
-exports.extractInvoiceData = async (imageBuffer) => {
-    let worker = null;
+exports.extractInvoiceData = async (imageBuffer, mimetype) => {
     try {
-        // Optimize image before OCR to reduce memory usage and improve accuracy
-        // 1. Resize to max width 2000px (sufficient for OCR)
-        // 2. Convert to grayscale (creates high contrast for text)
-        // 3. Normalize allows better feature extraction
-        const optimizedBuffer = await sharp(imageBuffer)
-            .resize(2000, null, { withoutEnlargement: true })
-            .grayscale()
-            .normalize()
-            .toBuffer();
+        let text = '';
 
-        // Create a worker for each request to ensure memory is freed
-        worker = await Tesseract.createWorker('fra+eng');
+        // Handle PDF files directly using pdf-parse (faster, no image conversion needed)
+        if (mimetype === 'application/pdf') {
+            const pdfData = await pdfParse(imageBuffer);
+            text = pdfData.text;
 
-        const { data: { text } } = await worker.recognize(optimizedBuffer);
+            // If PDF has no text (scanned), we might need to fallback or error
+            if (!text || text.trim().length < 10) {
+                throw new AppError('This PDF seems to be a scanned image. Please upload a structured PDF or an Image (JPG/PNG).', 400);
+            }
+        } else {
+            // Handle Images (JPG, PNG)
+            // Optimize image before OCR to reduce memory usage and improve accuracy
+            // 1. Resize to max width 2000px (sufficient for OCR)
+            // 2. Convert to grayscale (creates high contrast for text)
+            // 3. Normalize allows better feature extraction
+            const optimizedBuffer = await sharp(imageBuffer)
+                .resize(2000, null, { withoutEnlargement: true })
+                .grayscale()
+                .normalize()
+                .toBuffer();
 
-        // Terminate worker immediately to free memory
-        await worker.terminate();
-        worker = null;
+            // Create a worker for each request to ensure memory is freed
+            let worker = null; // Worker declared here
+            try {
+                worker = await Tesseract.createWorker('fra+eng');
+
+                const { data: { text: ocrText } } = await worker.recognize(optimizedBuffer);
+                text = ocrText; // Assign OCR result to shared 'text' variable
+
+                // Terminate worker immediately to free memory
+                await worker.terminate();
+            } catch (err) {
+                if (worker) await worker.terminate(); // Ensure worker is terminated on error
+                throw err;
+            }
+        }
 
         return this.parseInvoiceText(text);
     } catch (error) {
         console.error('OCR Error:', error);
-        // Ensure worker is terminated if it exists
-        if (worker) {
-            try { await worker.terminate(); } catch (e) { console.error('Error terminating worker:', e); }
-        }
-        throw new AppError('Failed to process invoice image with OCR', 500);
+        // Ensure worker is terminated if it exists (this block is for top-level errors, worker termination is handled inside the else block)
+        // if (worker) { // Removed as worker is now scoped
+        //     try { await worker.terminate(); } catch (e) { console.error('Error terminating worker:', e); }
+        // }
+        if (error.isOperational) throw error; // Preserve operational errors
+        throw new AppError('Failed to process invoice. Please try a clear Image or valid PDF.', 500);
     }
 };
 
 /**
  * Helper to parse raw text into invoice fields using Regex
- * @param {string} text 
+ * @param {string} text
  */
 exports.parseInvoiceText = (text) => {
     const lines = text.split('\n');
