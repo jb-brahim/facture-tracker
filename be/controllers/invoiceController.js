@@ -147,7 +147,27 @@ exports.performOCR = catchAsync(async (req, res, next) => {
         return next(new AppError('Please upload an image for OCR', 400));
     }
 
-    const data = await ocrService.extractInvoiceData(req.file.buffer, req.file.mimetype);
+    const fs = require('fs');
+    let buffer = req.file.buffer;
+
+    // If using diskStorage, buffer is undefined, so read from path
+    if (!buffer && req.file.path) {
+        try {
+            buffer = fs.readFileSync(req.file.path);
+
+            // Optional: Delete the temp file after reading if not needed elsewhere
+            // fs.unlinkSync(req.file.path); 
+        } catch (err) {
+            console.error('File read error:', err);
+            return next(new AppError('Failed to read uploaded file', 500));
+        }
+    }
+
+    if (!buffer) {
+        return next(new AppError('File buffer is empty', 500));
+    }
+
+    const data = await ocrService.extractInvoiceData(buffer, req.file.mimetype);
 
     res.status(200).json({
         success: true,
