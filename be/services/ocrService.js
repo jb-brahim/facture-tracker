@@ -13,39 +13,35 @@ exports.extractInvoiceData = async (imageBuffer, mimetype) => {
     try {
         let text = '';
 
-        // Handle PDF files directly using pdf-parse (faster, no image conversion needed)
+        // Handle PDF files directly using pdf-parse
         if (mimetype === 'application/pdf') {
-            const pdfData = await pdfParse(imageBuffer);
-            text = pdfData.text;
+            try {
+                const pdfData = await pdfParse(imageBuffer);
+                text = pdfData.text;
+            } catch (pdfError) {
+                console.error('PDF Parse Error:', pdfError);
+                throw new AppError(`Failed to parse PDF: ${pdfError.message}. Ensure it is not password protected or corrupted.`, 400);
+            }
 
-            // If PDF has no text (scanned), we might need to fallback or error
             if (!text || text.trim().length < 10) {
-                throw new AppError('This PDF seems to be a scanned image. Please upload a structured PDF or an Image (JPG/PNG).', 400);
+                throw new AppError('This PDF has no readable text (it might be a scanned image). Please upload a structured PDF or a JPG/PNG image.', 400);
             }
         } else {
-            // Handle Images (JPG, PNG)
-            // Optimize image before OCR to reduce memory usage and improve accuracy
-            // 1. Resize to max width 2000px (sufficient for OCR)
-            // 2. Convert to grayscale (creates high contrast for text)
-            // 3. Normalize allows better feature extraction
+            // Handle Images (JPG, PNG) using Tesseract
             const optimizedBuffer = await sharp(imageBuffer)
                 .resize(2000, null, { withoutEnlargement: true })
                 .grayscale()
                 .normalize()
                 .toBuffer();
 
-            // Create a worker for each request to ensure memory is freed
-            let worker = null; // Worker declared here
+            let worker = null;
             try {
                 worker = await Tesseract.createWorker('fra+eng');
-
-                const { data: { text: ocrText } } = await worker.recognize(optimizedBuffer);
-                text = ocrText; // Assign OCR result to shared 'text' variable
-
-                // Terminate worker immediately to free memory
+                const result = await worker.recognize(optimizedBuffer);
+                text = result.data.text;
                 await worker.terminate();
             } catch (err) {
-                if (worker) await worker.terminate(); // Ensure worker is terminated on error
+                if (worker) await worker.terminate();
                 throw err;
             }
         }
@@ -53,18 +49,14 @@ exports.extractInvoiceData = async (imageBuffer, mimetype) => {
         return this.parseInvoiceText(text);
     } catch (error) {
         console.error('OCR Error:', error);
-        // Ensure worker is terminated if it exists (this block is for top-level errors, worker termination is handled inside the else block)
-        // if (worker) { // Removed as worker is now scoped
-        //     try { await worker.terminate(); } catch (e) { console.error('Error terminating worker:', e); }
-        // }
-        if (error.isOperational) throw error; // Preserve operational errors
-        throw new AppError('Failed to process invoice. Please try a clear Image or valid PDF.', 500);
+        if (error.isOperational) throw error;
+        throw new AppError('OCR Processing Failed. If the problem persists, try a different file format.', 500);
     }
 };
 
 /**
  * Helper to parse raw text into invoice fields using Regex
- * @param {string} text
+ * @param {string} text 
  */
 exports.parseInvoiceText = (text) => {
     const lines = text.split('\n');
@@ -76,33 +68,57 @@ exports.parseInvoiceText = (text) => {
         matriculeFiscale: ''
     };
 
-    // 1. Try to find Matricule Fiscale (Tunisian format: 0000000X/A/M/000 or similar)
-    const mfRegex = /\d{7,10}\s?[A-Z]\s?[A-Z]?\s?[A-Z]?\s?\d{3}/i;
+    // Clean text for better regex matching
+    const cleanText = text.replace(/\s+/g, ' ');
+
+    // 1. Matricule Fiscale
+    // Supports: "1234567/A/M/000", "1770795P", "Identifiant: 1218909A"
+    const mfRegex = /(\b\d{7,8}[A-Z]?\b)|(\d{7,9}\/[A-Z]\/[A-Z]\/\d{3})/i;
+    // We prioritize patterns that look like our typical suppliers
     const mfMatch = text.match(mfRegex);
     if (mfMatch) data.matriculeFiscale = mfMatch[0].trim();
 
-    // 2. Try to find Amount (looking for "Total", "Net", "TTC", etc followed by numbers)
-    const amountRegex = /(total|ttc|net|payer|montant)\s*[:=]?\s*(\d+[\s,.]\d{3})/i;
-    const amountMatch = text.match(amountRegex);
+    // 2. Amount (Looks for "Total", "Net", "Montant Total", "Montant de la retenue")
+    // Prioritize "Total TTC" or "Total Payer" or "Montant Total"
+    const amountRegex = /(total\s*ttc|net\s*à\s*payer|montant\s*total|net\s*servi|montant\s*de\s*la\s*retenue)\s*[:=]?\s*(\d{1,3}(?:[\s,.]\d{3})*[\.,]\d{3})/i;
+    const amountMatch = cleanText.match(amountRegex);
     if (amountMatch) {
-        // Clear spaces and normalize decimals
-        data.amount = amountMatch[2].replace(/\s/g, '').replace(',', '.');
+        // Normalize: remove spaces, replace , with . if it's a decimal separator
+        let rawAmount = amountMatch[2].replace(/\s/g, '');
+        // Heuristic: if comma is close to end (3 digits), it's decimal
+        if (rawAmount.includes(',') && rawAmount.indexOf(',') === rawAmount.length - 4) {
+            rawAmount = rawAmount.replace(',', '.');
+        }
+        data.amount = rawAmount;
+    } else {
+        // Fallback simple amount search
+        const simpleAmountRegex = /(total|ttc|net|payer)\s*[:=]?\s*(\d+[\.,]\d{3})/i;
+        const simpleMatch = cleanText.match(simpleAmountRegex);
+        if (simpleMatch) data.amount = simpleMatch[2].replace(',', '.');
     }
 
-    // 3. Try to find Date (DD/MM/YYYY or similar)
+    // 3. Date (DD/MM/YYYY)
     const dateRegex = /(\d{2})[\/\-\.](\d{2})[\/\-\.](\d{4})/;
     const dateMatch = text.match(dateRegex);
     if (dateMatch) data.date = dateMatch[0];
 
-    // 4. Reference (looks for "INV", "Facture", "N°", etc)
-    const refRegex = /(facture|inv|n°|numéro)\s*[:=]?\s*([A-Z0-9\-\/]+)/i;
+    // 4. Reference
+    const refRegex = /(facture|inv|n°|numéro|référence|ref)\s*[:=]?\s*([A-Z0-9\-\/]+)/i;
     const refMatch = text.match(refRegex);
     if (refMatch) data.reference = refMatch[2].trim();
 
-    // 5. Supplier Name (usually first non-empty lines)
-    const filteredLines = lines.map(l => l.trim()).filter(l => l.length > 5 && !l.includes(':'));
-    if (filteredLines.length > 0) {
-        data.supplierName = filteredLines[0];
+    // 5. Supplier Name (First non-empty line that isn't a label)
+    // improved heuristic: filter out common header words
+    const stopWords = ['république', 'ministère', 'tunisienne', 'certificat', 'duplicata', 'facture', 'inv'];
+    for (let line of lines) {
+        let l = line.trim();
+        if (l.length > 3 && !l.includes(':') && !/\d/.test(l)) {
+            const isStop = stopWords.some(sw => l.toLowerCase().includes(sw));
+            if (!isStop) {
+                data.supplierName = l;
+                break;
+            }
+        }
     }
 
     return data;
