@@ -2,7 +2,8 @@ const { GoogleGenerativeAI } = require("@google/generative-ai");
 const AppError = require('../utils/AppError');
 
 // Initialize Gemini
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+// Note: process.env.GEMINI_API_KEY might be undefined here if not set in environment
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "dummy_key_for_init");
 
 /**
  * Extracts key invoice data from an image buffer or PDF using Gemini Flash
@@ -12,8 +13,17 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
  */
 exports.extractInvoiceData = async (fileBuffer, mimetype) => {
     try {
+        console.log(`[OCR Start] Processing file. Type: ${mimetype}, Size: ${fileBuffer.length} bytes`);
+
+        if (!process.env.GEMINI_API_KEY) {
+            console.error("GEMINI_API_KEY is missing in environment variables!");
+            throw new AppError("Server configuration error: Missing AI API Key.", 500);
+        }
+
+        // Re-initialize with the actual key to be safe, though the global one should work if env is present
+        const activeGenAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
         // For Gemini, we can pass the buffer directly as inline data
-        const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+        const model = activeGenAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
         const prompt = `
             Analyze this invoice document and extract the following information into a pure JSON object.
@@ -36,23 +46,30 @@ exports.extractInvoiceData = async (fileBuffer, mimetype) => {
             },
         };
 
+        console.log("[OCR] Sending request to Gemini...");
         const result = await model.generateContent([prompt, imagePart]);
         const response = await result.response;
         const text = response.text();
+
+        console.log("[OCR] Gemini Raw Response:", text);
 
         // Clean up the response to ensure it's valid JSON
         const cleanedText = text.replace(/```json/g, '').replace(/```/g, '').trim();
 
         try {
-            return JSON.parse(cleanedText);
+            const data = JSON.parse(cleanedText);
+            console.log("[OCR] Parsed Data:", data);
+            return data;
         } catch (jsonError) {
-            console.error("Failed to parse Gemini JSON:", text);
+            console.error("Failed to parse Gemini JSON. Raw text:", text);
             throw new AppError("Failed to parse invoice data from AI response", 500);
         }
 
     } catch (error) {
         console.error('Gemini OCR Error:', error);
-        throw new AppError('AI Processing Failed. Please try again.', 500);
+        // Pass through operational errors (like missing key)
+        if (error.isOperational) throw error;
+        throw new AppError(`AI Processing Failed: ${error.message}`, 500);
     }
 };
 
