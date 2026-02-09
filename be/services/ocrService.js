@@ -7,18 +7,24 @@ const AppError = require('../utils/AppError');
  * @returns {Promise<Object>} Extracted data
  */
 exports.extractInvoiceData = async (imageBuffer) => {
+    let worker = null;
     try {
-        const { data: { text } } = await Tesseract.recognize(
-            imageBuffer,
-            'fra+eng', // Supporting French (Tunisia context) and English
-            {
-                // logger: m => console.log(m) 
-            }
-        );
+        // Create a worker for each request to ensure memory is freed
+        worker = await Tesseract.createWorker('fra+eng');
+
+        const { data: { text } } = await worker.recognize(imageBuffer);
+
+        // Terminate worker immediately to free memory
+        await worker.terminate();
+        worker = null;
 
         return this.parseInvoiceText(text);
     } catch (error) {
         console.error('OCR Error:', error);
+        // Ensure worker is terminated if it exists
+        if (worker) {
+            try { await worker.terminate(); } catch (e) { console.error('Error terminating worker:', e); }
+        }
         throw new AppError('Failed to process invoice image with OCR', 500);
     }
 };

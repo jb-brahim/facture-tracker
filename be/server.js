@@ -46,17 +46,23 @@ app.use(cors({
 
         const isAllowed = allowedOrigins.includes(origin) ||
             origin.endsWith('.vercel.app') ||
-            origin.includes('localhost:3000');
+            origin.includes('localhost') ||
+            origin.includes('127.0.0.1');
 
         if (isAllowed) {
             callback(null, true);
         } else {
-            console.warn(`CORS: Origin ${origin} not allowed`);
+            console.warn(`CORS Blocked: ${origin}`);
             callback(new Error('Not allowed by CORS'), false);
         }
     },
-    credentials: true // Allow cookies/headers
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
 }));
+
+// Enable pre-flight requests for all routes
+app.options('*', cors());
 
 // Compression
 app.use(compression());
