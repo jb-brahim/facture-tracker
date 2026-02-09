@@ -1,4 +1,5 @@
 const Tesseract = require('tesseract.js');
+const sharp = require('sharp');
 const AppError = require('../utils/AppError');
 
 /**
@@ -9,10 +10,20 @@ const AppError = require('../utils/AppError');
 exports.extractInvoiceData = async (imageBuffer) => {
     let worker = null;
     try {
+        // Optimize image before OCR to reduce memory usage and improve accuracy
+        // 1. Resize to max width 2000px (sufficient for OCR)
+        // 2. Convert to grayscale (creates high contrast for text)
+        // 3. Normalize allows better feature extraction
+        const optimizedBuffer = await sharp(imageBuffer)
+            .resize(2000, null, { withoutEnlargement: true })
+            .grayscale()
+            .normalize()
+            .toBuffer();
+
         // Create a worker for each request to ensure memory is freed
         worker = await Tesseract.createWorker('fra+eng');
 
-        const { data: { text } } = await worker.recognize(imageBuffer);
+        const { data: { text } } = await worker.recognize(optimizedBuffer);
 
         // Terminate worker immediately to free memory
         await worker.terminate();
