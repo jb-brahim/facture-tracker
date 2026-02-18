@@ -116,7 +116,8 @@
         "cancel": "إلغاء",
         "createDescription": "أدخل تفاصيل المورد الجديد لإضافته إلى النظام.",
         "contactInfo": "معلومات الاتصال (اختياري)",
-        "createButton": "إنشاء مورد"
+        "createButton": "إنشاء مورد",
+        "history": "سجل الفواتير"
     },
     "sites": {
         "title": "مواقع البناء",

@@ -11,6 +11,7 @@ import { useAuth } from "@/lib/auth-context"
 import { useTranslation } from "react-i18next"
 import { CreateSupplierDialog } from "@/components/create-supplier-dialog"
 import { Input } from "@/components/ui/input"
+import { SupplierDetailsSheet } from "@/components/supplier-details-sheet"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,6 +35,8 @@ export default function SuppliersPage() {
   const { data: suppliers, isLoading } = useSuppliers()
   const { user } = useAuth()
   const [search, setSearch] = useState("")
+  const [selectedSupplier, setSelectedSupplier] = useState<any>(null)
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false)
   const deleteSupplier = useDeleteSupplier()
   const { t } = useTranslation()
 
@@ -44,6 +47,11 @@ export default function SuppliersPage() {
     } catch (error) {
       toast.error("Failed to delete supplier")
     }
+  }
+
+  const handleViewDetails = (supplier: any) => {
+    setSelectedSupplier(supplier)
+    setIsDetailsOpen(true)
   }
 
   const filtered = suppliers?.filter(
@@ -126,6 +134,7 @@ export default function SuppliersPage() {
                             variant="ghost"
                             size="sm"
                             className="rounded-lg hover:bg-primary/10 hover:text-primary font-medium"
+                            onClick={() => handleViewDetails(supplier)}
                           >
                             {t('suppliers.details')}
                           </Button>
@@ -165,6 +174,12 @@ export default function SuppliersPage() {
           )}
         </CardContent>
       </Card>
+
+      <SupplierDetailsSheet
+        supplier={selectedSupplier}
+        open={isDetailsOpen}
+        onOpenChange={setIsDetailsOpen}
+      />
     </div>
   )
 }

@@ -116,7 +116,8 @@
         "cancel": "Annuler",
         "createDescription": "Entrez les détails du nouveau fournisseur pour l'ajouter au système.",
         "contactInfo": "Info Contact (Optionnel)",
-        "createButton": "Créer Fournisseur"
+        "createButton": "Créer Fournisseur",
+        "history": "Historique des Factures"
     },
     "sites": {
         "title": "Chantiers",

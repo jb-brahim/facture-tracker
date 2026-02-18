@@ -116,7 +116,8 @@
         "cancel": "Cancel",
         "createDescription": "Enter the details of the new supplier to add them to the system.",
         "contactInfo": "Contact Info (Optional)",
-        "createButton": "Create Supplier"
+        "createButton": "Create Supplier",
+        "history": "Invoice History"
     },
     "sites": {
         "title": "Construction Sites",
