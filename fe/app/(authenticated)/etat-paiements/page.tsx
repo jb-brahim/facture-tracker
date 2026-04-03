@@ -65,28 +65,18 @@ export default function EtatPaiementsPage() {
   return (
     <div className="space-y-6">
       {/* ── Header ── */}
-      <div className="space-y-2">
-        <h1 className="text-4xl font-bold tracking-tight">État des Paiements</h1>
-        <p className="text-base text-muted-foreground">
-          Vue d'ensemble des chèques et traites par fournisseur
-        </p>
-      </div>
-
-      {/* ── KPI Card ── */}
-      <div className="flex">
-        <Card className="border-border/50 shadow-sm w-fit min-w-[200px]">
-          <CardContent className="pt-5 pb-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-primary/10">
-                <Users className="h-5 w-5 text-primary" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">Fournisseurs Total</p>
-                <p className="text-2xl font-bold">{totalSuppliers}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="space-y-1">
+          <h1 className="text-4xl font-bold tracking-tight">État des Paiements</h1>
+          <p className="text-base text-muted-foreground">
+            Vue d'ensemble des chèques et traites par fournisseur
+          </p>
+        </div>
+        <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary/10 border border-primary/20">
+          <Users className="h-4 w-4 text-primary" />
+          <span className="text-sm font-bold text-primary">{totalSuppliers}</span>
+          <span className="text-xs text-muted-foreground">fournisseurs</span>
+        </div>
       </div>
 
       {/* ── Table Card ── */}
