@@ -91,8 +91,8 @@ export default function EtatPaiementsPage() {
               <Table>
                 <TableHeader>
                   <TableRow className="bg-accent/30 hover:bg-accent/40">
-                    <TableHead className="font-semibold pl-6">Fournisseur</TableHead>
-                    <TableHead className="font-semibold text-right pr-6">Grand-Livre</TableHead>
+                    <TableHead className="font-semibold pl-4 sm:pl-6">Fournisseur</TableHead>
+                    <TableHead className="font-semibold text-right pr-4 sm:pr-6 w-[50px] sm:w-auto">Grand-Livre</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -101,32 +101,32 @@ export default function EtatPaiementsPage() {
                       key={supplier._id}
                       className="hover:bg-accent/20 transition-colors"
                     >
-                      <TableCell className="pl-6">
-                        <div className="flex items-center gap-3">
-                          <div className="p-2 rounded-xl bg-primary/10 shrink-0">
-                            <Building2 className="h-4 w-4 text-primary" />
+                      <TableCell className="pl-4 sm:pl-6">
+                        <div className="flex items-center gap-2.5">
+                          <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-primary/10 shrink-0">
+                            <Building2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" />
                           </div>
-                          <div>
-                            <p className="font-semibold text-sm">{supplier.name}</p>
-                            <p className="text-xs text-muted-foreground font-mono">
+                          <div className="min-w-0">
+                            <p className="font-semibold text-sm truncate">{supplier.name}</p>
+                            <p className="text-[11px] text-muted-foreground font-mono truncate">
                               {supplier.matriculeFiscale || "—"}
                             </p>
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="text-right pr-6">
+                      <TableCell className="text-right pr-4 sm:pr-6">
                         <Button
                           variant="ghost"
-                          size="sm"
-                          className="rounded-xl hover:bg-primary/10 hover:text-primary gap-1.5 font-medium"
+                          size="icon"
+                          className="rounded-xl hover:bg-primary/10 hover:text-primary sm:h-auto sm:w-auto sm:px-3 sm:py-1.5 h-8 w-8"
                           onClick={() => {
                             const name = encodeURIComponent(supplier.name || "")
                             const mf = encodeURIComponent(supplier.matriculeFiscale || "")
                             router.push(`/payments/ledger/${supplier._id}?name=${name}&mf=${mf}`)
                           }}
                         >
-                          <BookOpen className="h-4 w-4" />
-                          Voir Grand-Livre
+                          <BookOpen className="h-4 w-4 sm:mr-1.5" />
+                          <span className="hidden sm:inline text-sm font-medium">Voir Grand-Livre</span>
                         </Button>
                       </TableCell>
                     </TableRow>
