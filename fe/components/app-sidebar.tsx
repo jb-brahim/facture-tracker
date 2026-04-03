@@ -37,7 +37,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     { href: "/invoices/all", label: t("invoices.allInvoices"), icon: FileText },
     { href: "/suppliers", label: t("common.suppliers"), icon: Users },
     { href: "/sites", label: t("sites.title"), icon: Building2 },
-    { href: "/payments", label: t("payments.title"), icon: CreditCard },
+    { href: "/etat-paiements", label: "État des Paiements", icon: CreditCard },
   ]
 
   const { logout } = useAuth()

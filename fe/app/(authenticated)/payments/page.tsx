@@ -305,9 +305,11 @@ export default function PaymentsPage() {
                               variant="ghost"
                               size="sm"
                               className="rounded-lg hover:bg-primary/10 hover:text-primary h-8 px-2 text-xs"
-                              onClick={() =>
-                                router.push(`/payments/ledger/${payment.supplier?._id}`)
-                              }
+                              onClick={() => {
+                                const name = encodeURIComponent(payment.supplier?.name || "")
+                                const mf = encodeURIComponent(payment.supplier?.matriculeFiscale || "")
+                                router.push(`/payments/ledger/${payment.supplier?._id}?name=${name}&mf=${mf}`)
+                              }}
                             >
                               <BookOpen className="h-3.5 w-3.5 mr-1" />
                               {t("payments.ledger")}

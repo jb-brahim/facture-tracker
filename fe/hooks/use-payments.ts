@@ -66,6 +66,7 @@ export function useSupplierLedger(supplierId: string | null) {
       return data.data as LedgerEntry[]
     },
     enabled: !!supplierId,
+    staleTime: 60_000, // Cache for 60 seconds — ledger data doesn't change that often
   })
 }
 

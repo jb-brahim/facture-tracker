@@ -1,11 +1,10 @@
 "use client"
 
 import { useState, useMemo } from "react"
-import { useParams, useRouter } from "next/navigation"
+import { useParams, useSearchParams } from "next/navigation"
 import { useSupplierLedger, type LedgerEntry } from "@/hooks/use-payments"
-import { useSuppliers } from "@/hooks/use-invoices"
 import { useTranslation } from "react-i18next"
-import { format, isWithinInterval, parseISO, startOfDay, endOfDay } from "date-fns"
+import { format, parseISO, startOfDay, endOfDay } from "date-fns"
 import {
   Table,
   TableBody,
@@ -26,9 +25,7 @@ import {
   FileSpreadsheet,
   TrendingUp,
   TrendingDown,
-  Loader2,
   ArrowLeft,
-  Filter,
   X,
 } from "lucide-react"
 import { toast } from "react-hot-toast"
@@ -38,11 +35,14 @@ import autoTable from "jspdf-autotable"
 
 export default function GrandLivrePage() {
   const params = useParams()
-  const router = useRouter()
+  const searchParams = useSearchParams()
   const supplierId = params.supplierId as string
   const { t } = useTranslation()
 
-  // State for filters
+  // Supplier info comes from URL search params — no extra API call needed
+  const supplierName = searchParams.get("name") || "Fournisseur"
+  const supplierMF = searchParams.get("mf") || ""
+
   const [search, setSearch] = useState("")
   const [typeFilter, setTypeFilter] = useState<string>("all")
   const [dateFrom, setDateFrom] = useState("")
@@ -50,12 +50,8 @@ export default function GrandLivrePage() {
   const [exportDateFrom, setExportDateFrom] = useState("")
   const [exportDateTo, setExportDateTo] = useState("")
 
-  // Fetch ledger and supplier info
+  // Fetch only the ledger — supplier info already in URL params
   const { data: ledger, isLoading } = useSupplierLedger(supplierId)
-  const { data: suppliers } = useSuppliers()
-
-  const supplier = suppliers?.find((s: any) => s._id === supplierId)
-  const supplierName = supplier?.name || "Fournisseur"
 
   // ─── Apply filters ───────────────────────────────────────────────────────
   const filtered = useMemo(() => {
@@ -127,7 +123,7 @@ export default function GrandLivrePage() {
     doc.setFontSize(10)
     doc.setFont("helvetica", "normal")
     doc.text(`Fournisseur: ${supplierName}`, 14, 26)
-    if (supplier?.matriculeFiscale) doc.text(`MF: ${supplier.matriculeFiscale}`, 14, 32)
+    if (supplierMF) doc.text(`MF: ${supplierMF}`, 14, 32)
     doc.text(
       `Période: ${exportDateFrom || "début"} → ${exportDateTo || "aujourd'hui"}`,
       14,
@@ -228,9 +224,9 @@ export default function GrandLivrePage() {
               </h1>
               <p className="text-sm text-muted-foreground">
                 {supplierName}
-                {supplier?.matriculeFiscale && (
+                {supplierMF && (
                   <span className="ml-2 font-mono text-xs bg-accent/50 px-2 py-0.5 rounded-lg">
-                    MF: {supplier.matriculeFiscale}
+                    MF: {supplierMF}
                   </span>
                 )}
               </p>

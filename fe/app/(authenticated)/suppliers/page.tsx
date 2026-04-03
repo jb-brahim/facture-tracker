@@ -144,7 +144,11 @@ export default function SuppliersPage() {
                             variant="ghost"
                             size="sm"
                             className="rounded-lg hover:bg-emerald-500/10 hover:text-emerald-600 font-medium gap-1 text-muted-foreground"
-                            onClick={() => router.push(`/payments/ledger/${supplier._id}`)}
+                            onClick={() => {
+                              const name = encodeURIComponent(supplier.name || "")
+                              const mf = encodeURIComponent(supplier.matriculeFiscale || "")
+                              router.push(`/payments/ledger/${supplier._id}?name=${name}&mf=${mf}`)
+                            }}
                           >
                             <BookOpen className="h-3.5 w-3.5" />
                             {t('payments.ledger')}
