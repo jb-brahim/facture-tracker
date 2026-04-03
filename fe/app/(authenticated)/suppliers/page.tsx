@@ -3,7 +3,7 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
-import { Search, TrendingUp, Building2, Trash2 } from "lucide-react"
+import { Search, TrendingUp, Building2, Trash2, BookOpen } from "lucide-react"
 import { useSuppliers, useDeleteSupplier } from "@/hooks/use-invoices"
 import { toast } from "react-hot-toast"
 import { useState } from "react"
@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next"
 import { CreateSupplierDialog } from "@/components/create-supplier-dialog"
 import { Input } from "@/components/ui/input"
 import { SupplierDetailsSheet } from "@/components/supplier-details-sheet"
+import { SupplierLedgerDialog } from "@/components/supplier-ledger-dialog"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,6 +38,7 @@ export default function SuppliersPage() {
   const [search, setSearch] = useState("")
   const [selectedSupplier, setSelectedSupplier] = useState<any>(null)
   const [isDetailsOpen, setIsDetailsOpen] = useState(false)
+  const [ledgerSupplier, setLedgerSupplier] = useState<{ id: string; name: string } | null>(null)
   const deleteSupplier = useDeleteSupplier()
   const { t } = useTranslation()
 
@@ -138,6 +140,15 @@ export default function SuppliersPage() {
                           >
                             {t('suppliers.details')}
                           </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="rounded-lg hover:bg-emerald-500/10 hover:text-emerald-600 font-medium gap-1 text-muted-foreground"
+                            onClick={() => setLedgerSupplier({ id: supplier._id, name: supplier.name })}
+                          >
+                            <BookOpen className="h-3.5 w-3.5" />
+                            {t('payments.ledger')}
+                          </Button>
                           {user?.role === "accountant" && (
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
@@ -179,6 +190,13 @@ export default function SuppliersPage() {
         supplier={selectedSupplier}
         open={isDetailsOpen}
         onOpenChange={setIsDetailsOpen}
+      />
+
+      <SupplierLedgerDialog
+        supplierId={ledgerSupplier?.id || null}
+        supplierName={ledgerSupplier?.name || ""}
+        open={!!ledgerSupplier}
+        onOpenChange={(open) => { if (!open) setLedgerSupplier(null) }}
       />
     </div>
   )
