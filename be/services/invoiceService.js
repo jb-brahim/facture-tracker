@@ -1,6 +1,7 @@
 const Invoice = require('../models/Invoice');
 const Supplier = require('../models/Supplier');
 const Notification = require('../models/Notification');
+const { applyInvoiceToPayments } = require('./paymentService');
 const AppError = require('../utils/AppError');
 
 /**
@@ -51,7 +52,10 @@ const createInvoice = async (data, user) => {
         }
     });
 
-    // 5. Create Notification
+    // 5. Apply invoice amount against active payments (cascade deduction)
+    await applyInvoiceToPayments(data.supplier, data.amount);
+
+    // 6. Create Notification
     await Notification.create({
         message: `New invoice added: ${invoice.supplierReference} for ${supplier.name} (${data.amount})`,
         type: 'invoice'

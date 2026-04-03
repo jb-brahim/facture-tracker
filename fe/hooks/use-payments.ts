@@ -1,0 +1,71 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import api from "@/lib/api"
+
+export function usePayments(filters?: any) {
+  return useQuery({
+    queryKey: ["payments", filters],
+    queryFn: async () => {
+      const { data } = await api.get("/payments", { params: filters })
+      return {
+        payments: data.data,
+        total: data.pagination?.total || data.count || 0,
+        hasMore:
+          data.pagination
+            ? data.pagination.page * data.pagination.limit < data.pagination.total
+            : false,
+      }
+    },
+  })
+}
+
+export function useCreatePayment() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (paymentData: any) => {
+      const { data } = await api.post("/payments", paymentData)
+      return data.data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["payments"] })
+      queryClient.invalidateQueries({ queryKey: ["notifications"] })
+    },
+  })
+}
+
+export function useCancelPayment() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data } = await api.delete(`/payments/${id}`)
+      return data.data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["payments"] })
+    },
+  })
+}
+
+export function useSupplierLedger(supplierId: string | null) {
+  return useQuery({
+    queryKey: ["ledger", supplierId],
+    queryFn: async () => {
+      const { data } = await api.get(`/payments/ledger/${supplierId}`)
+      return data.data as LedgerEntry[]
+    },
+    enabled: !!supplierId,
+  })
+}
+
+export interface LedgerEntry {
+  _id: string
+  date: string
+  type: "CHQ" | "TRT" | "FAC"
+  label: string
+  reference: string
+  debit: number
+  credit: number
+  balance: number
+  status: string
+  remainingAmount?: number
+  entryType: "payment" | "invoice"
+}

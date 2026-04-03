@@ -81,6 +81,7 @@ const invoices = require('./routes/invoiceRoutes');
 const stats = require('./routes/statsRoutes');
 const notifications = require('./routes/notificationRoutes');
 const sites = require('./routes/siteRoutes');
+const payments = require('./routes/paymentRoutes');
 const errorHandler = require('./middlewares/error');
 
 app.use('/api/v1/auth', auth);
@@ -89,6 +90,7 @@ app.use('/api/v1/invoices', invoices);
 app.use('/api/v1/stats', stats);
 app.use('/api/v1/notifications', notifications);
 app.use('/api/v1/sites', sites);
+app.use('/api/v1/payments', payments);
 
 // Base route
 app.get('/', (req, res) => {

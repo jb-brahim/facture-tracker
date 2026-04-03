@@ -1,6 +1,6 @@
 "use client"
 
-import { FileText, LayoutDashboard, PlusCircle, Users, LogOut, Building2 } from "lucide-react"
+import { FileText, LayoutDashboard, PlusCircle, Users, LogOut, Building2, CreditCard } from "lucide-react"
 import { useAuth } from "@/lib/auth-context"
 import { usePathname } from "next/navigation"
 import Image from "next/image"
@@ -29,6 +29,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     { href: "/invoices/new", label: t("invoices.newInvoice"), icon: PlusCircle },
     { href: "/suppliers", label: t("common.suppliers"), icon: Users },
     { href: "/sites", label: t("sites.title"), icon: Building2 },
+    { href: "/payments", label: t("payments.title"), icon: CreditCard },
   ]
 
   const adminLinks = [
@@ -36,6 +37,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     { href: "/invoices/all", label: t("invoices.allInvoices"), icon: FileText },
     { href: "/suppliers", label: t("common.suppliers"), icon: Users },
     { href: "/sites", label: t("sites.title"), icon: Building2 },
+    { href: "/payments", label: t("payments.title"), icon: CreditCard },
   ]
 
   const { logout } = useAuth()

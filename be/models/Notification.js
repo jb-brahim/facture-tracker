@@ -7,7 +7,7 @@ const NotificationSchema = new mongoose.Schema({
     },
     type: {
         type: String,
-        enum: ['supplier', 'invoice'],
+        enum: ['supplier', 'invoice', 'payment'],
         required: true
     },
     read: {
