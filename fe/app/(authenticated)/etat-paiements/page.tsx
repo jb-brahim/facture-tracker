@@ -3,7 +3,6 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { useSuppliers } from "@/hooks/use-invoices"
-import { usePayments } from "@/hooks/use-payments"
 import { useTranslation } from "react-i18next"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import {
@@ -16,13 +15,11 @@ import {
 } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
 import {
   Building2,
   BookOpen,
   Search,
   Users,
-  AlertTriangle,
 } from "lucide-react"
 
 export default function EtatPaiementsPage() {
@@ -31,22 +28,6 @@ export default function EtatPaiementsPage() {
   const [search, setSearch] = useState("")
 
   const { data: suppliers, isLoading: loadingSuppliers } = useSuppliers()
-  const { data: paymentsData } = usePayments({})
-
-  const payments = paymentsData?.payments || []
-
-  // Build a quick lookup: supplierId → payment stats
-  const paymentStats = payments.reduce((acc: Record<string, any>, p: any) => {
-    const sid = p.supplier?._id
-    if (!sid) return acc
-    if (!acc[sid]) acc[sid] = { totalAmount: 0, remainingAmount: 0, count: 0, hasLow: false }
-    acc[sid].totalAmount += p.amount || 0
-    acc[sid].remainingAmount += p.remainingAmount || 0
-    acc[sid].count += 1
-    const pct = p.amount > 0 ? (p.remainingAmount / p.amount) * 100 : 0
-    if (pct <= 10 && p.status === "active") acc[sid].hasLow = true
-    return acc
-  }, {})
 
   const filtered = (suppliers || []).filter((s: any) => {
     if (!search) return true
@@ -58,9 +39,6 @@ export default function EtatPaiementsPage() {
   })
 
   const totalSuppliers = suppliers?.length || 0
-
-  const fmt = (n: number) =>
-    n.toLocaleString("fr-TN", { minimumFractionDigits: 3 })
 
   return (
     <div className="space-y-6">
@@ -114,115 +92,45 @@ export default function EtatPaiementsPage() {
                 <TableHeader>
                   <TableRow className="bg-accent/30 hover:bg-accent/40">
                     <TableHead className="font-semibold pl-6">Fournisseur</TableHead>
-                    <TableHead className="font-semibold">Matricule Fiscale</TableHead>
-                    <TableHead className="font-semibold text-center">Nb Paiements</TableHead>
-                    <TableHead className="font-semibold text-right">Total Émis</TableHead>
-                    <TableHead className="font-semibold text-right">Solde Restant</TableHead>
-                    <TableHead className="font-semibold text-center">Alerte</TableHead>
                     <TableHead className="font-semibold text-right pr-6">Grand-Livre</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filtered.map((supplier: any) => {
-                    const stats = paymentStats[supplier._id]
-
-                    return (
-                      <TableRow
-                        key={supplier._id}
-                        className="hover:bg-accent/20 transition-colors"
-                      >
-                        {/* Supplier Name */}
-                        <TableCell className="pl-6">
-                          <div className="flex items-center gap-3">
-                            <div className="p-2 rounded-xl bg-primary/10 shrink-0">
-                              <Building2 className="h-4 w-4 text-primary" />
-                            </div>
-                            <div>
-                              <p className="font-semibold text-sm">{supplier.name}</p>
-                              <p className="text-xs text-muted-foreground">
-                                {supplier.invoiceCount || 0} facture(s)
-                              </p>
-                            </div>
+                  {filtered.map((supplier: any) => (
+                    <TableRow
+                      key={supplier._id}
+                      className="hover:bg-accent/20 transition-colors"
+                    >
+                      <TableCell className="pl-6">
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 rounded-xl bg-primary/10 shrink-0">
+                            <Building2 className="h-4 w-4 text-primary" />
                           </div>
-                        </TableCell>
-
-                        {/* MF */}
-                        <TableCell>
-                          <span className="font-mono text-xs bg-accent/50 px-2 py-1 rounded-lg">
-                            {supplier.matriculeFiscale || "—"}
-                          </span>
-                        </TableCell>
-
-                        {/* Payment count */}
-                        <TableCell className="text-center">
-                          {stats ? (
-                            <Badge variant="outline" className="bg-blue-500/10 text-blue-700 border-blue-500/30 font-bold">
-                              {stats.count}
-                            </Badge>
-                          ) : (
-                            <span className="text-muted-foreground/40 text-sm">—</span>
-                          )}
-                        </TableCell>
-
-                        {/* Total issued */}
-                        <TableCell className="text-right">
-                          {stats ? (
-                            <span className="font-semibold text-sm tabular-nums">
-                              {fmt(stats.totalAmount)}
-                              <span className="text-xs text-muted-foreground ml-1">TND</span>
-                            </span>
-                          ) : (
-                            <span className="text-muted-foreground/40 text-sm">—</span>
-                          )}
-                        </TableCell>
-
-                        {/* Remaining */}
-                        <TableCell className="text-right">
-                          {stats ? (
-                            <span className={`font-bold text-sm tabular-nums ${
-                              stats.remainingAmount > 0 ? "text-emerald-600" : "text-muted-foreground"
-                            }`}>
-                              {fmt(stats.remainingAmount)}
-                              <span className="text-xs font-normal text-muted-foreground ml-1">TND</span>
-                            </span>
-                          ) : (
-                            <span className="text-muted-foreground/40 text-sm">—</span>
-                          )}
-                        </TableCell>
-
-                        {/* Alert */}
-                        <TableCell className="text-center">
-                          {stats?.hasLow ? (
-                            <div className="flex justify-center">
-                              <div className="flex items-center gap-1 px-2 py-1 rounded-lg bg-orange-500/10 border border-orange-500/20">
-                                <AlertTriangle className="h-3.5 w-3.5 text-orange-500" />
-                                <span className="text-xs font-semibold text-orange-600">Solde bas</span>
-                              </div>
-                            </div>
-                          ) : (
-                            <span className="text-muted-foreground/30 text-xs">—</span>
-                          )}
-                        </TableCell>
-
-                        {/* View Grand-Livre */}
-                        <TableCell className="text-right pr-6">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="rounded-xl hover:bg-primary/10 hover:text-primary gap-1.5 font-medium"
-                            onClick={() => {
-                              const name = encodeURIComponent(supplier.name || "")
-                              const mf = encodeURIComponent(supplier.matriculeFiscale || "")
-                              router.push(`/payments/ledger/${supplier._id}?name=${name}&mf=${mf}`)
-                            }}
-                          >
-                            <BookOpen className="h-4 w-4" />
-                            Voir Grand-Livre
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
+                          <div>
+                            <p className="font-semibold text-sm">{supplier.name}</p>
+                            <p className="text-xs text-muted-foreground font-mono">
+                              {supplier.matriculeFiscale || "—"}
+                            </p>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right pr-6">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="rounded-xl hover:bg-primary/10 hover:text-primary gap-1.5 font-medium"
+                          onClick={() => {
+                            const name = encodeURIComponent(supplier.name || "")
+                            const mf = encodeURIComponent(supplier.matriculeFiscale || "")
+                            router.push(`/payments/ledger/${supplier._id}?name=${name}&mf=${mf}`)
+                          }}
+                        >
+                          <BookOpen className="h-4 w-4" />
+                          Voir Grand-Livre
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
                 </TableBody>
               </Table>
             </div>
