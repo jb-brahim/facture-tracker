@@ -21,6 +21,7 @@ export default function MasterInvoicesPage() {
   const [search, setSearch] = useState("")
   const [selectedInvoice, setSelectedInvoice] = useState<any>(null)
   const [isDetailsOpen, setIsDetailsOpen] = useState(false)
+  const [isExporting, setIsExporting] = useState(false)
   const { t } = useTranslation()
 
   const { data, isLoading } = useAllInvoices({ page, limit: 10, search })
@@ -53,28 +54,51 @@ export default function MasterInvoicesPage() {
   }
 
 
-  const exportExcel = () => {
-    if (!data?.invoices?.length) return
-    const wsData = data.invoices.map((inv: any) => ({
-      Date: format(new Date(inv.invoiceDate), "MM/dd/yyyy"),
-      Supplier: inv.supplier?.name || "Unknown",
-      FiscalID: inv.supplier?.matriculeFiscale || "N/A",
-      Reference: inv.supplierReference,
-      "Total TTC": inv.amount,
-      HT: inv.preTaxAmount || 0,
-      TVA_Rate: inv.vatRate || 0,
-      TVA_Amount: inv.vatAmount || 0,
-      RS_Rate: inv.rsRate || 0,
-      RS_Amount: inv.rsAmount || 0,
-      "Net Payable": inv.netPayable || 0,
-      Payment_Date: inv.paymentDate ? format(new Date(inv.paymentDate), "MM/dd/yyyy") : "N/A",
-      Operation_Type: inv.operationType || "N/A",
-    }))
+  const exportExcel = async () => {
+    setIsExporting(true)
+    try {
+      // Fetch ALL invoices — not just the current page
+      const { data } = await api.get("/invoices", {
+        params: { limit: 10000, search: search || undefined },
+      })
+      const allInvoices = data.data || []
 
-    const ws = XLSX.utils.json_to_sheet(wsData)
-    const wb = XLSX.utils.book_new()
-    XLSX.utils.book_append_sheet(wb, ws, "Invoices")
-    XLSX.writeFile(wb, `invoices-all-${format(new Date(), "yyyy-MM-dd")}.xlsx`)
+      if (!allInvoices.length) {
+        toast.error("No invoices to export")
+        return
+      }
+
+      const wsData = allInvoices.map((inv: any) => ({
+        Date: inv.invoiceDate ? format(new Date(inv.invoiceDate), "dd/MM/yyyy") : "N/A",
+        Fournisseur: inv.supplier?.name || "Unknown",
+        "Matricule Fiscale": inv.supplier?.matriculeFiscale || "N/A",
+        Référence: inv.supplierReference,
+        "Montant HT": inv.preTaxAmount || 0,
+        "Taux TVA (%)": inv.vatRate || 0,
+        "Montant TVA": inv.vatAmount || 0,
+        "Total TTC": inv.amount,
+        "Taux RS (%)": inv.rsRate || 0,
+        "Montant RS": inv.rsAmount || 0,
+        "Net à Payer": inv.netPayable || 0,
+        Statut: inv.status || "N/A",
+        "Date Paiement": inv.paymentDate ? format(new Date(inv.paymentDate), "dd/MM/yyyy") : "N/A",
+        "Type Opération": inv.operationType || "N/A",
+      }))
+
+      const ws = XLSX.utils.json_to_sheet(wsData)
+      // Auto-fit columns
+      const colWidths = Object.keys(wsData[0] || {}).map((k) => ({ wch: Math.max(k.length, 12) }))
+      ws["!cols"] = colWidths
+
+      const wb = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(wb, ws, "Toutes les Factures")
+      XLSX.writeFile(wb, `factures-${format(new Date(), "yyyy-MM-dd")}.xlsx`)
+      toast.success(`${allInvoices.length} factures exportées`)
+    } catch (err) {
+      toast.error("Échec de l'export")
+    } finally {
+      setIsExporting(false)
+    }
   }
 
   return (
@@ -85,8 +109,18 @@ export default function MasterInvoicesPage() {
           <p className="text-muted-foreground">View and manage all uploaded invoices across the organization</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={exportExcel} className="gap-2">
-            <FileSpreadsheet className="h-4 w-4" /> Export Excel
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={exportExcel}
+            disabled={isExporting}
+            className="gap-2"
+          >
+            {isExporting
+              ? <Loader2 className="h-4 w-4 animate-spin" />
+              : <FileSpreadsheet className="h-4 w-4" />
+            }
+            {isExporting ? "Exportation..." : "Export Excel"}
           </Button>
         </div>
       </div>

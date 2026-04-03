@@ -22,8 +22,6 @@ import {
   BookOpen,
   Search,
   Users,
-  CreditCard,
-  TrendingUp,
   AlertTriangle,
 } from "lucide-react"
 
@@ -60,10 +58,6 @@ export default function EtatPaiementsPage() {
   })
 
   const totalSuppliers = suppliers?.length || 0
-  const suppliersWithPayments = Object.keys(paymentStats).length
-  const totalRemaining = payments
-    .filter((p: any) => p.status === "active")
-    .reduce((s: number, p: any) => s + (p.remainingAmount || 0), 0)
 
   const fmt = (n: number) =>
     n.toLocaleString("fr-TN", { minimumFractionDigits: 3 })
@@ -78,9 +72,9 @@ export default function EtatPaiementsPage() {
         </p>
       </div>
 
-      {/* ── KPI Cards ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="border-border/50 shadow-sm">
+      {/* ── KPI Card ── */}
+      <div className="flex">
+        <Card className="border-border/50 shadow-sm w-fit min-w-[200px]">
           <CardContent className="pt-5 pb-4">
             <div className="flex items-center gap-3">
               <div className="p-2.5 rounded-xl bg-primary/10">
@@ -89,37 +83,6 @@ export default function EtatPaiementsPage() {
               <div>
                 <p className="text-xs text-muted-foreground font-medium">Fournisseurs Total</p>
                 <p className="text-2xl font-bold">{totalSuppliers}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-border/50 shadow-sm">
-          <CardContent className="pt-5 pb-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-blue-500/10">
-                <CreditCard className="h-5 w-5 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">Avec Paiements Actifs</p>
-                <p className="text-2xl font-bold">{suppliersWithPayments}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-border/50 shadow-sm">
-          <CardContent className="pt-5 pb-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-emerald-500/10">
-                <TrendingUp className="h-5 w-5 text-emerald-600" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">Solde Restant Global</p>
-                <p className="text-xl font-bold text-emerald-600">
-                  {fmt(totalRemaining)}{" "}
-                  <span className="text-xs font-normal text-muted-foreground">TND</span>
-                </p>
               </div>
             </div>
           </CardContent>
