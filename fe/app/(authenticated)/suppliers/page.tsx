@@ -7,12 +7,12 @@ import { Search, TrendingUp, Building2, Trash2, BookOpen } from "lucide-react"
 import { useSuppliers, useDeleteSupplier } from "@/hooks/use-invoices"
 import { toast } from "react-hot-toast"
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import { useAuth } from "@/lib/auth-context"
 import { useTranslation } from "react-i18next"
 import { CreateSupplierDialog } from "@/components/create-supplier-dialog"
 import { Input } from "@/components/ui/input"
 import { SupplierDetailsSheet } from "@/components/supplier-details-sheet"
-import { SupplierLedgerDialog } from "@/components/supplier-ledger-dialog"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -38,8 +38,8 @@ export default function SuppliersPage() {
   const [search, setSearch] = useState("")
   const [selectedSupplier, setSelectedSupplier] = useState<any>(null)
   const [isDetailsOpen, setIsDetailsOpen] = useState(false)
-  const [ledgerSupplier, setLedgerSupplier] = useState<{ id: string; name: string } | null>(null)
   const deleteSupplier = useDeleteSupplier()
+  const router = useRouter()
   const { t } = useTranslation()
 
   const handleDelete = async (id: string, name: string) => {
@@ -144,7 +144,7 @@ export default function SuppliersPage() {
                             variant="ghost"
                             size="sm"
                             className="rounded-lg hover:bg-emerald-500/10 hover:text-emerald-600 font-medium gap-1 text-muted-foreground"
-                            onClick={() => setLedgerSupplier({ id: supplier._id, name: supplier.name })}
+                            onClick={() => router.push(`/payments/ledger/${supplier._id}`)}
                           >
                             <BookOpen className="h-3.5 w-3.5" />
                             {t('payments.ledger')}
@@ -190,13 +190,6 @@ export default function SuppliersPage() {
         supplier={selectedSupplier}
         open={isDetailsOpen}
         onOpenChange={setIsDetailsOpen}
-      />
-
-      <SupplierLedgerDialog
-        supplierId={ledgerSupplier?.id || null}
-        supplierName={ledgerSupplier?.name || ""}
-        open={!!ledgerSupplier}
-        onOpenChange={(open) => { if (!open) setLedgerSupplier(null) }}
       />
     </div>
   )

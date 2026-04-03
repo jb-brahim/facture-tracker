@@ -4,6 +4,7 @@ const {
     getPayments,
     getPayment,
     cancelPayment,
+    deletePayment,
     getSupplierLedger
 } = require('../controllers/paymentController');
 const { protect, authorize } = require('../middlewares/auth');
@@ -24,6 +25,9 @@ router
 router
     .route('/:id')
     .get(getPayment)
-    .delete(authorize('accountant', 'admin'), cancelPayment);
+    .delete(authorize('accountant', 'admin'), deletePayment);
+
+// Soft-cancel (keeps record, marks as cancelled)
+router.patch('/:id/cancel', authorize('accountant', 'admin'), cancelPayment);
 
 module.exports = router;

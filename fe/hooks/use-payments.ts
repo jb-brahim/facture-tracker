@@ -36,6 +36,19 @@ export function useCancelPayment() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (id: string) => {
+      const { data } = await api.patch(`/payments/${id}/cancel`)
+      return data.data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["payments"] })
+    },
+  })
+}
+
+export function useDeletePayment() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
       const { data } = await api.delete(`/payments/${id}`)
       return data.data
     },

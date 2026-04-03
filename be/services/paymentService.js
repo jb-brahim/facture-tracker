@@ -194,11 +194,24 @@ const getSupplierLedger = async (supplierId) => {
     return ledger;
 };
 
+/**
+ * Permanently delete a payment record.
+ */
+const deletePayment = async (id) => {
+    const payment = await Payment.findById(id);
+    if (!payment) {
+        throw new AppError('Payment not found', 404);
+    }
+    await payment.deleteOne();
+    return true;
+};
+
 module.exports = {
     createPayment,
     getPayments,
     getPayment,
     cancelPayment,
+    deletePayment,
     applyInvoiceToPayments,
     getSupplierLedger
 };

@@ -41,7 +41,7 @@ exports.getPayment = catchAsync(async (req, res, next) => {
 });
 
 // @desc    Cancel a payment
-// @route   DELETE /api/v1/payments/:id
+// @route   DELETE /api/v1/payments/:id/cancel
 // @access  Private (Admin, Accountant)
 exports.cancelPayment = catchAsync(async (req, res, next) => {
     const payment = await paymentService.cancelPayment(req.params.id);
@@ -49,6 +49,18 @@ exports.cancelPayment = catchAsync(async (req, res, next) => {
     res.status(200).json({
         success: true,
         data: payment
+    });
+});
+
+// @desc    Permanently delete a payment
+// @route   DELETE /api/v1/payments/:id
+// @access  Private (Admin, Accountant)
+exports.deletePayment = catchAsync(async (req, res, next) => {
+    await paymentService.deletePayment(req.params.id);
+
+    res.status(200).json({
+        success: true,
+        data: {}
     });
 });
 

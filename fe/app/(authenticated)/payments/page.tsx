@@ -1,18 +1,18 @@
 "use client"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { Search, CreditCard, Loader2, BookOpen, X, AlertTriangle } from "lucide-react"
-import { usePayments, useCancelPayment } from "@/hooks/use-payments"
+import { Search, CreditCard, Loader2, BookOpen, X, AlertTriangle, Trash2 } from "lucide-react"
+import { usePayments, useCancelPayment, useDeletePayment } from "@/hooks/use-payments"
 import { useTranslation } from "react-i18next"
 import { format } from "date-fns"
 import { toast } from "react-hot-toast"
 import { CreatePaymentDialog } from "@/components/create-payment-dialog"
-import { SupplierLedgerDialog } from "@/components/supplier-ledger-dialog"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,14 +25,16 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 
+
 export default function PaymentsPage() {
   const { t } = useTranslation()
+  const router = useRouter()
   const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState<string>("all")
-  const [ledgerSupplier, setLedgerSupplier] = useState<{ id: string; name: string } | null>(null)
 
   const { data, isLoading } = usePayments({ search: search || undefined })
   const cancelPayment = useCancelPayment()
+  const deletePayment = useDeletePayment()
 
   const handleCancel = async (id: string) => {
     try {
@@ -40,6 +42,15 @@ export default function PaymentsPage() {
       toast.success("Payment cancelled")
     } catch {
       toast.error("Failed to cancel payment")
+    }
+  }
+
+  const handleDelete = async (id: string) => {
+    try {
+      await deletePayment.mutateAsync(id)
+      toast.success("Payment deleted permanently")
+    } catch {
+      toast.error("Failed to delete payment")
     }
   }
 
@@ -289,30 +300,28 @@ export default function PaymentsPage() {
                         {/* Actions */}
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-1">
-                            {/* View Ledger */}
+                            {/* View Ledger — navigate to full page */}
                             <Button
                               variant="ghost"
                               size="sm"
                               className="rounded-lg hover:bg-primary/10 hover:text-primary h-8 px-2 text-xs"
                               onClick={() =>
-                                setLedgerSupplier({
-                                  id: payment.supplier?._id,
-                                  name: payment.supplier?.name || "Unknown",
-                                })
+                                router.push(`/payments/ledger/${payment.supplier?._id}`)
                               }
                             >
                               <BookOpen className="h-3.5 w-3.5 mr-1" />
                               {t("payments.ledger")}
                             </Button>
 
-                            {/* Cancel */}
+                            {/* Cancel (only for active) */}
                             {payment.status === "active" && (
                               <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                   <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="h-8 w-8 text-destructive hover:bg-destructive/10"
+                                    className="h-8 w-8 text-orange-500 hover:bg-orange-500/10"
+                                    title={t("payments.cancelTitle")}
                                   >
                                     <X className="h-4 w-4" />
                                   </Button>
@@ -328,7 +337,7 @@ export default function PaymentsPage() {
                                     <AlertDialogCancel className="rounded-xl">{t("payments.cancel")}</AlertDialogCancel>
                                     <AlertDialogAction
                                       onClick={() => handleCancel(payment._id)}
-                                      className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                      className="rounded-xl bg-orange-500 text-white hover:bg-orange-600"
                                     >
                                       {t("payments.cancelConfirm")}
                                     </AlertDialogAction>
@@ -336,6 +345,38 @@ export default function PaymentsPage() {
                                 </AlertDialogContent>
                               </AlertDialog>
                             )}
+
+                            {/* Delete (permanent — always visible) */}
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8 text-destructive hover:bg-destructive/10"
+                                  title="Delete permanently"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent className="rounded-3xl border-border/50">
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Delete payment permanently?</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    This will <strong>permanently remove</strong> cheque / traite{" "}
+                                    <strong>#{payment.reference}</strong> from the system. This action cannot be undone.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel className="rounded-xl">{t("payments.cancel")}</AlertDialogCancel>
+                                  <AlertDialogAction
+                                    onClick={() => handleDelete(payment._id)}
+                                    className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                  >
+                                    Delete
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
                           </div>
                         </TableCell>
                       </TableRow>
@@ -347,14 +388,6 @@ export default function PaymentsPage() {
           )}
         </CardContent>
       </Card>
-
-      {/* Supplier Ledger Dialog */}
-      <SupplierLedgerDialog
-        supplierId={ledgerSupplier?.id || null}
-        supplierName={ledgerSupplier?.name || ""}
-        open={!!ledgerSupplier}
-        onOpenChange={(open) => { if (!open) setLedgerSupplier(null) }}
-      />
     </div>
   )
 }
