@@ -7,12 +7,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { Search, CreditCard, Loader2, BookOpen, X, AlertTriangle, Trash2 } from "lucide-react"
-import { usePayments, useCancelPayment, useDeletePayment } from "@/hooks/use-payments"
+import { Search, CreditCard, Loader2, BookOpen, AlertTriangle, Trash2, Pencil } from "lucide-react"
+import { usePayments, useDeletePayment } from "@/hooks/use-payments"
 import { useTranslation } from "react-i18next"
 import { format } from "date-fns"
 import { toast } from "react-hot-toast"
 import { CreatePaymentDialog } from "@/components/create-payment-dialog"
+import { EditPaymentDialog } from "@/components/edit-payment-dialog"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,19 +32,10 @@ export default function PaymentsPage() {
   const router = useRouter()
   const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState<string>("all")
+  const [editingPayment, setEditingPayment] = useState<any>(null)
 
   const { data, isLoading } = usePayments({ search: search || undefined })
-  const cancelPayment = useCancelPayment()
   const deletePayment = useDeletePayment()
-
-  const handleCancel = async (id: string) => {
-    try {
-      await cancelPayment.mutateAsync(id)
-      toast.success("Payment cancelled")
-    } catch {
-      toast.error("Failed to cancel payment")
-    }
-  }
 
   const handleDelete = async (id: string) => {
     try {
@@ -315,38 +307,16 @@ export default function PaymentsPage() {
                               {t("payments.ledger")}
                             </Button>
 
-                            {/* Cancel (only for active) */}
-                            {payment.status === "active" && (
-                              <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8 text-orange-500 hover:bg-orange-500/10"
-                                    title={t("payments.cancelTitle")}
-                                  >
-                                    <X className="h-4 w-4" />
-                                  </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent className="rounded-3xl border-border/50">
-                                  <AlertDialogHeader>
-                                    <AlertDialogTitle>{t("payments.cancelTitle")}</AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                      {t("payments.cancelDescription")}
-                                    </AlertDialogDescription>
-                                  </AlertDialogHeader>
-                                  <AlertDialogFooter>
-                                    <AlertDialogCancel className="rounded-xl">{t("payments.cancel")}</AlertDialogCancel>
-                                    <AlertDialogAction
-                                      onClick={() => handleCancel(payment._id)}
-                                      className="rounded-xl bg-orange-500 text-white hover:bg-orange-600"
-                                    >
-                                      {t("payments.cancelConfirm")}
-                                    </AlertDialogAction>
-                                  </AlertDialogFooter>
-                                </AlertDialogContent>
-                              </AlertDialog>
-                            )}
+                            {/* Update */}
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-primary hover:bg-primary/10"
+                              title={t("payments.updatePayment")}
+                              onClick={() => setEditingPayment(payment)}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </Button>
 
                             {/* Delete (permanent — always visible) */}
                             <AlertDialog>
@@ -390,6 +360,15 @@ export default function PaymentsPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Edit Payment Dialog */}
+      <EditPaymentDialog
+        payment={editingPayment}
+        open={!!editingPayment}
+        onOpenChange={(open) => {
+          if (!open) setEditingPayment(null)
+        }}
+      />
     </div>
   )
 }

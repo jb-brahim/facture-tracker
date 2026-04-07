@@ -202,6 +202,10 @@
         "noLedger": "No transactions yet",
         "filterAll": "All",
         "filterActive": "Active",
-        "filterDepleted": "Depleted"
+        "filterDepleted": "Depleted",
+        "updatePayment": "Update Payment",
+        "updateDescription": "Modify cheque or traite details",
+        "updateButton": "Save Changes",
+        "updating": "Updating..."
     }
 }

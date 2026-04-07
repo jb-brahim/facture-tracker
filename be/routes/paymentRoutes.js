@@ -3,6 +3,7 @@ const {
     createPayment,
     getPayments,
     getPayment,
+    updatePayment,
     cancelPayment,
     deletePayment,
     getSupplierLedger
@@ -25,6 +26,7 @@ router
 router
     .route('/:id')
     .get(getPayment)
+    .put(authorize('accountant', 'admin'), updatePayment)
     .delete(authorize('accountant', 'admin'), deletePayment);
 
 // Soft-cancel (keeps record, marks as cancelled)

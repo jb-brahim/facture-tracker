@@ -195,6 +195,44 @@ const getSupplierLedger = async (supplierId) => {
 };
 
 /**
+ * Update an existing payment (cheque or traite).
+ * Allows editing reference, amount, date, dueDate, bank, type.
+ * Recalculates remainingAmount proportionally if amount changes.
+ */
+const updatePayment = async (id, data) => {
+    const payment = await Payment.findById(id);
+    if (!payment) {
+        throw new AppError('Payment not found', 404);
+    }
+
+    // If amount is being changed, adjust remainingAmount proportionally
+    if (data.amount !== undefined && data.amount !== payment.amount) {
+        const usedAmount = payment.amount - payment.remainingAmount;
+        const newRemaining = data.amount - usedAmount;
+        payment.remainingAmount = Math.max(0, newRemaining);
+
+        // Update status based on new remaining
+        if (payment.remainingAmount <= 0) {
+            payment.remainingAmount = 0;
+            payment.status = 'depleted';
+        } else if (payment.status === 'depleted') {
+            payment.status = 'active';
+        }
+    }
+
+    // Update editable fields
+    const editableFields = ['reference', 'amount', 'date', 'dueDate', 'bank', 'type'];
+    editableFields.forEach(field => {
+        if (data[field] !== undefined) {
+            payment[field] = data[field];
+        }
+    });
+
+    await payment.save();
+    return payment;
+};
+
+/**
  * Permanently delete a payment record.
  */
 const deletePayment = async (id) => {
@@ -210,6 +248,7 @@ module.exports = {
     createPayment,
     getPayments,
     getPayment,
+    updatePayment,
     cancelPayment,
     deletePayment,
     applyInvoiceToPayments,

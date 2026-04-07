@@ -32,6 +32,20 @@ export function useCreatePayment() {
   })
 }
 
+export function useUpdatePayment() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      const { data: res } = await api.put(`/payments/${id}`, data)
+      return res.data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["payments"] })
+      queryClient.invalidateQueries({ queryKey: ["ledger"] })
+    },
+  })
+}
+
 export function useCancelPayment() {
   const queryClient = useQueryClient()
   return useMutation({

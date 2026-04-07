@@ -202,6 +202,10 @@
         "noLedger": "Aucune transaction",
         "filterAll": "Tous",
         "filterActive": "Actifs",
-        "filterDepleted": "Épuisés"
+        "filterDepleted": "Épuisés",
+        "updatePayment": "Modifier le Paiement",
+        "updateDescription": "Modifier les détails du chèque ou de la traite",
+        "updateButton": "Enregistrer les modifications",
+        "updating": "Mise à jour..."
     }
 }

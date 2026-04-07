@@ -52,6 +52,18 @@ exports.cancelPayment = catchAsync(async (req, res, next) => {
     });
 });
 
+// @desc    Update a payment (cheque or traite)
+// @route   PUT /api/v1/payments/:id
+// @access  Private (Admin, Accountant)
+exports.updatePayment = catchAsync(async (req, res, next) => {
+    const payment = await paymentService.updatePayment(req.params.id, req.body);
+
+    res.status(200).json({
+        success: true,
+        data: payment
+    });
+});
+
 // @desc    Permanently delete a payment
 // @route   DELETE /api/v1/payments/:id
 // @access  Private (Admin, Accountant)
