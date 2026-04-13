@@ -1,7 +1,7 @@
 import axios from "axios"
 
-// Assuming API base URL is provided via environment variable
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://facture-tracker.onrender.com/api/v1"
+// Use environment variable for backend URL, with a fallback for local development
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1"
 
 const api = axios.create({
   baseURL: API_URL,
