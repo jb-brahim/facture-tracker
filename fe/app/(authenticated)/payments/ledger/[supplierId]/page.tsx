@@ -133,22 +133,49 @@ export default function GrandLivrePage() {
       return fmt(n).replace(/[\u202F\u00A0]/g, " ")
     }
 
-    // Header
-    doc.setFontSize(16)
+    // ─── Draw Corporate Header (First Page) ───────────────────────────
+    // Company Details (Left Column)
     doc.setFont("helvetica", "bold")
-    doc.text("Grand-Livre des Tiers", 14, 18)
-    doc.setFontSize(10)
+    doc.setFontSize(14)
+    doc.setTextColor(30, 41, 59) // Slate 800
+    doc.text("S.O.S.A.B. System", 14, 15)
+    
     doc.setFont("helvetica", "normal")
-    doc.text(`Fournisseur: ${supplierName}`, 14, 26)
-    if (supplierMF) doc.text(`MF: ${supplierMF}`, 14, 32)
-    doc.text(
-      `Période: ${fromStr} au ${toStr}`,
-      14,
-      38
-    )
-    doc.text(`Exporté le: ${format(new Date(), "dd/MM/yyyy HH:mm")}`, 14, 44)
+    doc.setFontSize(8)
+    doc.setTextColor(100) // Gray
+    doc.text("Avenue de l'environnement, Tunis", 14, 20)
+    doc.text("Matricule Fiscale: 1234567/A/M/000", 14, 24)
+    doc.text("Téléphone: +216 71 123 456 | Email: contact@sosab.com.tn", 14, 28)
 
-    // Running balance for export rows
+    // Report Metadata (Right Column - Right Aligned)
+    doc.setFont("helvetica", "bold")
+    doc.setFontSize(16)
+    doc.setTextColor(15, 23, 42) // Slate 900
+    doc.text("GRAND-LIVRE DES TIERS", 283, 15, { align: "right" })
+
+    doc.setFont("helvetica", "bold")
+    doc.setFontSize(10)
+    doc.setTextColor(71, 85, 105) // Slate 600
+    doc.text(`Fournisseur: ${supplierName}`, 283, 22, { align: "right" })
+
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(9)
+    doc.setTextColor(100)
+    let nextY = 27
+    if (supplierMF) {
+      doc.text(`Matricule Fiscale: ${supplierMF}`, 283, nextY, { align: "right" })
+      nextY += 5
+    }
+    doc.text(`Période: ${fromStr} au ${toStr}`, 283, nextY, { align: "right" })
+    nextY += 5
+    doc.text(`Edité le: ${format(new Date(), "dd/MM/yyyy HH:mm")}`, 283, nextY, { align: "right" })
+
+    // Elegant separator line
+    doc.setDrawColor(226, 232, 240) // Slate 200
+    doc.setLineWidth(0.5)
+    doc.line(14, 42, 283, 42)
+
+    // ─── Table Data Preparation ───────────────────────────────────────────
     let bal = 0
     const tableData = rows.map((e) => {
       bal += e.debit - e.credit
@@ -162,15 +189,31 @@ export default function GrandLivrePage() {
       ]
     })
 
+    // ─── AutoTable Execution ───────────────────────────────────────────────
     autoTable(doc, {
-      startY: 50,
-      head: [["Date", "Type", "Libellé", "Débit (TND)", "Crédit (TND)", "Solde Progressif (TND)"]],
+      startY: 47,
+      margin: { top: 20, right: 14, bottom: 20, left: 14 },
+      head: [["Date", "Type", "Libellé écriture", "Débit (TND)", "Crédit (TND)", "Solde Progressif (TND)"]],
       body: tableData,
-      styles: { fontSize: 8, cellPadding: 2 },
-      headStyles: { fillColor: [37, 99, 235], textColor: 255, fontStyle: "bold" },
-      alternateRowStyles: { fillColor: [248, 250, 252] },
+      theme: "striped",
+      styles: { 
+        fontSize: 8, 
+        cellPadding: 2.5, 
+        lineColor: [226, 232, 240], // Light grey border lines
+        lineWidth: 0.1,
+        textColor: [51, 65, 85] // Slate 700
+      },
+      headStyles: { 
+        fillColor: [30, 41, 59], // Slate 800 (Dark slate)
+        textColor: 255, 
+        fontStyle: "bold",
+        fontSize: 8.5
+      },
+      alternateRowStyles: { 
+        fillColor: [248, 250, 252] // Slate 50 (Very soft alternate row background)
+      },
       columnStyles: {
-        0: { cellWidth: 25 },
+        0: { cellWidth: 25, halign: "left" },
         1: { cellWidth: 15, halign: "center" },
         2: { cellWidth: "auto" },
         3: { halign: "right", cellWidth: 38 },
@@ -178,12 +221,35 @@ export default function GrandLivrePage() {
         5: { halign: "right", cellWidth: 45, fontStyle: "bold" },
       },
       foot: [[
-        "", "", "TOTAL",
+        "", "", "TOTAL DU TIERS",
         fmtPDF(rows.reduce((s, e) => s + e.debit, 0)),
         fmtPDF(rows.reduce((s, e) => s + e.credit, 0)),
         fmtPDF(bal),
       ]],
-      footStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: "bold" },
+      footStyles: { 
+        fillColor: [241, 245, 249], // Slate 100 (Clean, ink-friendly grey totals background)
+        textColor: [15, 23, 42], // Slate 900
+        fontStyle: "bold",
+        fontSize: 8.5
+      },
+      didDrawPage: (data) => {
+        // Page Footer (Drawn on every page)
+        const pageHeight = doc.internal.pageSize.height
+        const pageWidth = doc.internal.pageSize.width
+
+        doc.setFont("helvetica", "normal")
+        doc.setFontSize(8)
+        doc.setTextColor(148, 163, 184) // Slate 400
+
+        // Thin separator line above footer
+        doc.setDrawColor(241, 245, 249) // Slate 100
+        doc.setLineWidth(0.3)
+        doc.line(14, pageHeight - 15, pageWidth - 14, pageHeight - 15)
+
+        // Footer Text
+        doc.text("S.O.S.A.B. System — Grand-Livre des Tiers", 14, pageHeight - 10)
+        doc.text(`Page ${data.pageNumber}`, pageWidth - 14, pageHeight - 10, { align: "right" })
+      }
     })
 
     doc.save(`grand-livre-${supplierName.replace(/\s+/g, "-")}-${format(new Date(), "yyyy-MM-dd")}.pdf`)
