@@ -116,6 +116,23 @@ export default function GrandLivrePage() {
 
     const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" })
 
+    // Format dates nicely for the header
+    const formatDateStr = (dateStr: string) => {
+      if (!dateStr) return null
+      try {
+        return format(parseISO(dateStr), "dd/MM/yyyy")
+      } catch (err) {
+        return dateStr
+      }
+    }
+    const fromStr = formatDateStr(exportDateFrom) || "début"
+    const toStr = formatDateStr(exportDateTo) || "aujourd'hui"
+
+    // PDF-safe number formatter to prevent non-breaking spaces (\u202F or \u00A0) from corrupting PDF fonts
+    const fmtPDF = (n: number) => {
+      return fmt(n).replace(/[\u202F\u00A0]/g, " ")
+    }
+
     // Header
     doc.setFontSize(16)
     doc.setFont("helvetica", "bold")
@@ -125,7 +142,7 @@ export default function GrandLivrePage() {
     doc.text(`Fournisseur: ${supplierName}`, 14, 26)
     if (supplierMF) doc.text(`MF: ${supplierMF}`, 14, 32)
     doc.text(
-      `Période: ${exportDateFrom || "début"} → ${exportDateTo || "aujourd'hui"}`,
+      `Période: ${fromStr} au ${toStr}`,
       14,
       38
     )
@@ -139,9 +156,9 @@ export default function GrandLivrePage() {
         e.date ? format(new Date(e.date), "dd/MM/yyyy") : "—",
         e.type,
         e.label,
-        e.debit > 0 ? fmt(e.debit) : "—",
-        e.credit > 0 ? fmt(e.credit) : "—",
-        fmt(bal),
+        e.debit > 0 ? fmtPDF(e.debit) : "—",
+        e.credit > 0 ? fmtPDF(e.credit) : "—",
+        fmtPDF(bal),
       ]
     })
 
@@ -162,9 +179,9 @@ export default function GrandLivrePage() {
       },
       foot: [[
         "", "", "TOTAL",
-        fmt(rows.reduce((s, e) => s + e.debit, 0)),
-        fmt(rows.reduce((s, e) => s + e.credit, 0)),
-        fmt(bal),
+        fmtPDF(rows.reduce((s, e) => s + e.debit, 0)),
+        fmtPDF(rows.reduce((s, e) => s + e.credit, 0)),
+        fmtPDF(bal),
       ]],
       footStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: "bold" },
     })
