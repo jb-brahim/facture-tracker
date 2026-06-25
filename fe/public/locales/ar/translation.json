@@ -117,6 +117,9 @@
         "createDescription": "أدخل تفاصيل المورد الجديد لإضافته إلى النظام.",
         "contactInfo": "معلومات الاتصال (اختياري)",
         "createButton": "إنشاء مورد",
+        "editSupplier": "تعديل المورد",
+        "editDescription": "تعديل بيانات المورد.",
+        "editButton": "حفظ التعديلات",
         "history": "سجل الفواتير"
     },
     "sites": {

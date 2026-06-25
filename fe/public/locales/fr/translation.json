@@ -117,6 +117,9 @@
         "createDescription": "Entrez les détails du nouveau fournisseur pour l'ajouter au système.",
         "contactInfo": "Info Contact (Optionnel)",
         "createButton": "Créer Fournisseur",
+        "editSupplier": "Modifier le Fournisseur",
+        "editDescription": "Modifier les détails du fournisseur.",
+        "editButton": "Enregistrer les modifications",
         "history": "Historique des Factures"
     },
     "sites": {

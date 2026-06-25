@@ -117,6 +117,9 @@
         "createDescription": "Enter the details of the new supplier to add them to the system.",
         "contactInfo": "Contact Info (Optional)",
         "createButton": "Create Supplier",
+        "editSupplier": "Edit Supplier",
+        "editDescription": "Modify the details of the supplier.",
+        "editButton": "Save changes",
         "history": "Invoice History"
     },
     "sites": {

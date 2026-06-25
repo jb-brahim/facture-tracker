@@ -76,6 +76,19 @@ export function useDeleteSupplier() {
     },
   })
 }
+export function useUpdateSupplier() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      const response = await api.put(`/suppliers/${id}`, data)
+      return response.data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["suppliers"] })
+      queryClient.invalidateQueries({ queryKey: ["invoices"] })
+    },
+  })
+}
 export function useOCR() {
   return useMutation({
     mutationFn: async (formData: FormData) => {

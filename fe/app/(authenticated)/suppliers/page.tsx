@@ -3,7 +3,7 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
-import { Search, TrendingUp, Building2, Trash2, BookOpen } from "lucide-react"
+import { Search, TrendingUp, Building2, Trash2, BookOpen, Pencil } from "lucide-react"
 import { useSuppliers, useDeleteSupplier } from "@/hooks/use-invoices"
 import { toast } from "react-hot-toast"
 import { useState } from "react"
@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation"
 import { useAuth } from "@/lib/auth-context"
 import { useTranslation } from "react-i18next"
 import { CreateSupplierDialog } from "@/components/create-supplier-dialog"
+import { EditSupplierDialog } from "@/components/edit-supplier-dialog"
 import { Input } from "@/components/ui/input"
 import { SupplierDetailsSheet } from "@/components/supplier-details-sheet"
 import {
@@ -38,6 +39,7 @@ export default function SuppliersPage() {
   const [search, setSearch] = useState("")
   const [selectedSupplier, setSelectedSupplier] = useState<any>(null)
   const [isDetailsOpen, setIsDetailsOpen] = useState(false)
+  const [editingSupplier, setEditingSupplier] = useState<any>(null)
   const deleteSupplier = useDeleteSupplier()
   const router = useRouter()
   const { t } = useTranslation()
@@ -154,30 +156,40 @@ export default function SuppliersPage() {
                             {t('payments.ledger')}
                           </Button>
                           {user?.role === "accountant" && (
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10">
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent className="rounded-3xl border-border/50">
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>{t('suppliers.deleteTitle')}</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    {t('suppliers.deleteDescription', { name: supplier.name })}
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel className="rounded-xl">{t('suppliers.cancel')}</AlertDialogCancel>
-                                  <AlertDialogAction
-                                    onClick={() => handleDelete(supplier._id, supplier.name)}
-                                    className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                                  >
-                                    {t('suppliers.deleteConfirm')}
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-muted-foreground hover:bg-accent hover:text-foreground"
+                                onClick={() => setEditingSupplier(supplier)}
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10">
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent className="rounded-3xl border-border/50">
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>{t('suppliers.deleteTitle')}</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      {t('suppliers.deleteDescription', { name: supplier.name })}
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel className="rounded-xl">{t('suppliers.cancel')}</AlertDialogCancel>
+                                    <AlertDialogAction
+                                      onClick={() => handleDelete(supplier._id, supplier.name)}
+                                      className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                    >
+                                      {t('suppliers.deleteConfirm')}
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            </div>
                           )}
                         </div>
                       </TableCell>
@@ -194,6 +206,14 @@ export default function SuppliersPage() {
         supplier={selectedSupplier}
         open={isDetailsOpen}
         onOpenChange={setIsDetailsOpen}
+      />
+
+      <EditSupplierDialog
+        supplier={editingSupplier}
+        open={!!editingSupplier}
+        onOpenChange={(open) => {
+          if (!open) setEditingSupplier(null)
+        }}
       />
     </div>
   )
