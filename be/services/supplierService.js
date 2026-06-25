@@ -1,5 +1,6 @@
 const Supplier = require('../models/Supplier');
 const Notification = require('../models/Notification');
+const Invoice = require('../models/Invoice');
 const AppError = require('../utils/AppError');
 
 /**
@@ -59,14 +60,37 @@ const updateSupplier = async (id, data) => {
     console.log('ID:', id);
     console.log('Data:', data);
     try {
-        const supplier = await Supplier.findByIdAndUpdate(id, data, {
-            new: true,
-            runValidators: true
-        });
+        const supplier = await Supplier.findById(id);
         if (!supplier) {
             console.log('Supplier not found in DB for ID:', id);
             throw new AppError('No supplier found with that ID', 404);
         }
+
+        // Check duplicate matriculeFiscale if it's being changed
+        if (data.matriculeFiscale && data.matriculeFiscale !== supplier.matriculeFiscale) {
+            const existing = await Supplier.findOne({ 
+                matriculeFiscale: data.matriculeFiscale, 
+                _id: { $ne: id } 
+            });
+            if (existing) {
+                console.log('Duplicate matriculeFiscale detected:', data.matriculeFiscale);
+                throw new AppError('Supplier with this fiscal ID already exists', 400);
+            }
+            
+            // Update all invoices of this supplier to the new matriculeFiscale
+            console.log('Updating invoices matriculeFiscale for supplier:', id);
+            await Invoice.updateMany(
+                { supplier: id },
+                { $set: { matriculeFiscale: data.matriculeFiscale } }
+            );
+            
+            supplier.matriculeFiscale = data.matriculeFiscale;
+        }
+
+        if (data.name !== undefined) supplier.name = data.name;
+        if (data.contactInfo !== undefined) supplier.contactInfo = data.contactInfo;
+
+        await supplier.save();
         console.log('Supplier updated successfully in DB:', supplier.name);
         return supplier;
     } catch (error) {
