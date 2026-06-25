@@ -64,7 +64,8 @@ export function EditSupplierDialog({ supplier, open, onOpenChange }: EditSupplie
             toast.success("Supplier updated successfully")
             onOpenChange(false)
         } catch (error: any) {
-            toast.error(error.response?.data?.message || "Failed to update supplier")
+            const errorMessage = error.response?.data?.message || error.response?.data?.error || error.message || "Failed to update supplier"
+            toast.error(errorMessage)
         } finally {
             setLoading(false)
         }
