@@ -55,14 +55,24 @@ const getSupplier = async (id) => {
  * @returns {Object} Updated Supplier
  */
 const updateSupplier = async (id, data) => {
-    const supplier = await Supplier.findByIdAndUpdate(id, data, {
-        new: true,
-        runValidators: true
-    });
-    if (!supplier) {
-        throw new AppError('No supplier found with that ID', 404);
+    console.log('--- UPDATE SUPPLIER SERVICE START ---');
+    console.log('ID:', id);
+    console.log('Data:', data);
+    try {
+        const supplier = await Supplier.findByIdAndUpdate(id, data, {
+            new: true,
+            runValidators: true
+        });
+        if (!supplier) {
+            console.log('Supplier not found in DB for ID:', id);
+            throw new AppError('No supplier found with that ID', 404);
+        }
+        console.log('Supplier updated successfully in DB:', supplier.name);
+        return supplier;
+    } catch (error) {
+        console.error('Supplier update service error:', error);
+        throw error;
     }
-    return supplier;
 };
 
 /**

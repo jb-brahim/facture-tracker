@@ -42,12 +42,20 @@ exports.getSupplier = catchAsync(async (req, res, next) => {
 // @route   PUT /api/v1/suppliers/:id
 // @access  Private (Admin, maybe Accountant)
 exports.updateSupplier = catchAsync(async (req, res, next) => {
-    const supplier = await supplierService.updateSupplier(req.params.id, req.body);
-
-    res.status(200).json({
-        success: true,
-        data: supplier
-    });
+    console.log('--- UPDATE SUPPLIER CONTROLLER START ---');
+    console.log('Params:', req.params);
+    console.log('Body:', req.body);
+    try {
+        const supplier = await supplierService.updateSupplier(req.params.id, req.body);
+        console.log('Supplier update controller success!');
+        res.status(200).json({
+            success: true,
+            data: supplier
+        });
+    } catch (error) {
+        console.error('Supplier update controller error:', error);
+        next(error);
+    }
 });
 
 // @desc    Delete supplier
