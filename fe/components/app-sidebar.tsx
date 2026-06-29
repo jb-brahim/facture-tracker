@@ -1,6 +1,6 @@
 "use client"
 
-import { FileText, LayoutDashboard, PlusCircle, Users, LogOut, Building2, CreditCard } from "lucide-react"
+import { FileText, LayoutDashboard, PlusCircle, Users, LogOut, Building2, CreditCard, History } from "lucide-react"
 import { useAuth } from "@/lib/auth-context"
 import { usePathname } from "next/navigation"
 import Image from "next/image"
@@ -40,9 +40,18 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     { href: "/etat-paiements", label: "État des Paiements", icon: CreditCard },
   ]
 
+  const ownerLinks = [
+    { href: "/dashboard", label: t("common.dashboard"), icon: LayoutDashboard },
+    { href: "/invoices/all", label: t("invoices.allInvoices"), icon: FileText },
+    { href: "/activity-logs", label: "Activity Logs", icon: History },
+    { href: "/suppliers", label: t("common.suppliers"), icon: Users },
+    { href: "/sites", label: t("sites.title"), icon: Building2 },
+    { href: "/etat-paiements", label: "État des Paiements", icon: CreditCard },
+  ]
+
   const { logout } = useAuth()
 
-  const links = user?.role === "admin" ? adminLinks : accountantLinks
+  const links = user?.role === "owner" ? ownerLinks : (user?.role === "admin" ? adminLinks : accountantLinks)
 
   return (
     <Sidebar collapsible="icon" {...props}>
@@ -119,7 +128,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   <p className="text-sm font-semibold truncate text-foreground">{user?.name}</p>
                   <p className="text-xs text-muted-foreground truncate capitalize flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-success"></span>
-                    {user?.role === 'admin' ? t('common.admin') : t('common.accountant')}
+                    {user?.role === 'admin' ? t('common.admin') : (user?.role === 'owner' ? 'Owner' : t('common.accountant'))}
                   </p>
                 </div>
               </div>

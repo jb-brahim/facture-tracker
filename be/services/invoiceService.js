@@ -1,6 +1,7 @@
 const Invoice = require('../models/Invoice');
 const Supplier = require('../models/Supplier');
 const Notification = require('../models/Notification');
+const ActivityLog = require('../models/ActivityLog');
 const { applyInvoiceToPayments } = require('./paymentService');
 const AppError = require('../utils/AppError');
 
@@ -61,6 +62,18 @@ const createInvoice = async (data, user) => {
         type: 'invoice'
     });
 
+    // 7. Log activity
+    await ActivityLog.create({
+        action: 'created',
+        invoiceRef: invoice.supplierReference,
+        supplierName: supplier.name,
+        amount: data.amount,
+        previousAmount: null,
+        performedBy: user.id,
+        performedByName: user.name || 'Unknown',
+        invoiceId: invoice._id
+    });
+
     return invoice;
 };
 
@@ -70,7 +83,7 @@ const createInvoice = async (data, user) => {
  * @param {Object} data 
  * @returns {Object} Updated Invoice
  */
-const updateInvoice = async (id, data) => {
+const updateInvoice = async (id, data, user) => {
     const oldInvoice = await Invoice.findById(id);
     if (!oldInvoice) {
         throw new AppError('Invoice not found', 404);
@@ -105,6 +118,18 @@ const updateInvoice = async (id, data) => {
         type: 'invoice'
     });
 
+    // Log activity
+    await ActivityLog.create({
+        action: 'updated',
+        invoiceRef: invoice.supplierReference,
+        supplierName: invoice.supplier.name,
+        amount: invoice.amount,
+        previousAmount: oldInvoice.amount,
+        performedBy: user ? user.id : null,
+        performedByName: user ? (user.name || user.email || 'Unknown') : 'System',
+        invoiceId: invoice._id
+    });
+
     return invoice;
 };
 
@@ -113,7 +138,7 @@ const updateInvoice = async (id, data) => {
  * @param {String} id 
  * @returns {Boolean}
  */
-const deleteInvoice = async (id) => {
+const deleteInvoice = async (id, user) => {
     const invoice = await Invoice.findById(id);
     if (!invoice) {
         throw new AppError('Invoice not found', 404);
@@ -140,6 +165,18 @@ const deleteInvoice = async (id) => {
     await Notification.create({
         message: `Invoice deleted: ${ref} (${supplier ? supplier.name : 'Unknown Supplier'})`,
         type: 'invoice'
+    });
+
+    // Log activity
+    await ActivityLog.create({
+        action: 'deleted',
+        invoiceRef: ref,
+        supplierName: supplier ? supplier.name : 'Unknown Supplier',
+        amount: amount,
+        previousAmount: null,
+        performedBy: user ? user.id : null,
+        performedByName: user ? (user.name || user.email || 'Unknown') : 'System',
+        invoiceId: null
     });
 
     return true;

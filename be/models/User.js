@@ -18,7 +18,7 @@ const UserSchema = new mongoose.Schema({
     },
     role: {
         type: String,
-        enum: ['accountant', 'admin'],
+        enum: ['accountant', 'admin', 'owner'],
         default: 'accountant'
     },
     password: {

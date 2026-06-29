@@ -8,7 +8,7 @@ import api from "@/lib/api"
 interface User {
   id: string
   email: string
-  role: "admin" | "accountant"
+  role: "admin" | "accountant" | "owner"
   name: string
 }
 

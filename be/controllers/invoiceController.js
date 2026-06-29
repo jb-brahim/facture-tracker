@@ -117,7 +117,7 @@ exports.getInvoices = catchAsync(async (req, res, next) => {
 // @route   PUT /api/v1/invoices/:id
 // @access  Private (Accountant)
 exports.updateInvoice = catchAsync(async (req, res, next) => {
-    const invoice = await invoiceService.updateInvoice(req.params.id, req.body);
+    const invoice = await invoiceService.updateInvoice(req.params.id, req.body, req.user);
 
     res.status(200).json({
         success: true,
@@ -129,7 +129,7 @@ exports.updateInvoice = catchAsync(async (req, res, next) => {
 // @route   DELETE /api/v1/invoices/:id
 // @access  Private (Accountant)
 exports.deleteInvoice = catchAsync(async (req, res, next) => {
-    await invoiceService.deleteInvoice(req.params.id);
+    await invoiceService.deleteInvoice(req.params.id, req.user);
 
     res.status(200).json({
         success: true,

@@ -44,3 +44,15 @@ export function useUpdateUser() {
     return data.data
   }
 }
+
+export function useActivityLogs(filters?: any) {
+  return useQuery({
+    queryKey: ["activity-logs", filters],
+    queryFn: async () => {
+      const { data } = await api.get("/activity-logs", { params: filters })
+      return data // Returns { success, total, count, grandTotal, data }
+    },
+    refetchInterval: 15000,
+  })
+}
+
