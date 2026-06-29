@@ -27,11 +27,13 @@ export default function ActivityLogsPage() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState("")
   const [actionFilter, setActionFilter] = useState<string>("all")
+  const [startDate, setStartDate] = useState<string>("")
+  const [endDate, setEndDate] = useState<string>("")
   const { t } = useTranslation()
 
   const { data, isLoading } = useActivityLogs({ 
     page, 
-    limit: 50, // Get a good amount of logs for the owner
+    limit: 100, // Fetch more logs to allow better filtering
   })
 
   // Filter logs client-side for instant search/filtering experience
@@ -45,9 +47,17 @@ export default function ActivityLogsPage() {
         log.supplierName?.toLowerCase().includes(search.toLowerCase()) ||
         log.performedByName?.toLowerCase().includes(search.toLowerCase())
       
-      return matchesAction && matchesSearch
+      // Date Range Filtering
+      let matchesDate = true
+      if (startDate || endDate) {
+        const logDateStr = log.createdAt ? log.createdAt.split("T")[0] : ""
+        if (startDate && logDateStr < startDate) matchesDate = false
+        if (endDate && logDateStr > endDate) matchesDate = false
+      }
+      
+      return matchesAction && matchesSearch && matchesDate
     })
-  }, [data, search, actionFilter])
+  }, [data, search, actionFilter, startDate, endDate])
 
   // Calculate stats from the current filtered set
   const stats = useMemo(() => {
@@ -175,8 +185,9 @@ export default function ActivityLogsPage() {
       </div>
 
       {/* Filters and Controls */}
-      <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
-        <div className="relative w-full sm:max-w-md">
+      <div className="flex flex-col xl:flex-row gap-4 items-stretch xl:items-center justify-between">
+        {/* Search */}
+        <div className="relative w-full xl:max-w-md">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Search by reference, supplier, or user..."
@@ -186,12 +197,53 @@ export default function ActivityLogsPage() {
           />
         </div>
 
+        {/* Date Range Selector */}
+        <div className="flex flex-wrap items-center gap-2 bg-accent/10 p-2 rounded-xl border border-border/30">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-muted-foreground pl-1">From:</span>
+            <Input
+              type="date"
+              className="h-9 rounded-lg border-border/50 bg-background/50 text-xs w-36"
+              value={startDate}
+              onChange={(e) => {
+                setStartDate(e.target.value)
+                setPage(1)
+              }}
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-muted-foreground">To:</span>
+            <Input
+              type="date"
+              className="h-9 rounded-lg border-border/50 bg-background/50 text-xs w-36"
+              value={endDate}
+              onChange={(e) => {
+                setEndDate(e.target.value)
+                setPage(1)
+              }}
+            />
+          </div>
+          {(startDate || endDate) && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 px-2 text-xs text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 rounded-lg font-medium"
+              onClick={() => {
+                setStartDate("")
+                setEndDate("")
+              }}
+            >
+              Clear
+            </Button>
+          )}
+        </div>
+
         {/* Action filter buttons */}
-        <div className="flex items-center gap-1.5 bg-accent/20 p-1 rounded-xl border border-border/30 w-full sm:w-auto">
+        <div className="flex items-center gap-1.5 bg-accent/20 p-1 rounded-xl border border-border/30 w-full xl:w-auto">
           <Button
             variant={actionFilter === "all" ? "default" : "ghost"}
             size="sm"
-            className="rounded-lg text-xs font-medium flex-1 sm:flex-initial h-8"
+            className="rounded-lg text-xs font-medium flex-1 xl:flex-initial h-8"
             onClick={() => setActionFilter("all")}
           >
             All
@@ -199,7 +251,7 @@ export default function ActivityLogsPage() {
           <Button
             variant={actionFilter === "created" ? "default" : "ghost"}
             size="sm"
-            className="rounded-lg text-xs font-medium flex-1 sm:flex-initial h-8 text-emerald-500 data-[state=active]:bg-emerald-500"
+            className="rounded-lg text-xs font-medium flex-1 xl:flex-initial h-8 text-emerald-500"
             onClick={() => setActionFilter("created")}
           >
             Created
@@ -207,7 +259,7 @@ export default function ActivityLogsPage() {
           <Button
             variant={actionFilter === "updated" ? "default" : "ghost"}
             size="sm"
-            className="rounded-lg text-xs font-medium flex-1 sm:flex-initial h-8 text-blue-500"
+            className="rounded-lg text-xs font-medium flex-1 xl:flex-initial h-8 text-blue-500"
             onClick={() => setActionFilter("updated")}
           >
             Updated
@@ -215,7 +267,7 @@ export default function ActivityLogsPage() {
           <Button
             variant={actionFilter === "deleted" ? "default" : "ghost"}
             size="sm"
-            className="rounded-lg text-xs font-medium flex-1 sm:flex-initial h-8 text-rose-500"
+            className="rounded-lg text-xs font-medium flex-1 xl:flex-initial h-8 text-rose-500"
             onClick={() => setActionFilter("deleted")}
           >
             Deleted
