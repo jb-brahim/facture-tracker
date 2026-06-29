@@ -80,6 +80,25 @@ export default function MyInvoicesPage() {
     setIsUpdateOpen(true)
   }
 
+  // Build page number array with smart ellipsis
+  const getPageNumbers = (): (number | "ellipsis")[] => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1)
+    }
+    const pages: (number | "ellipsis")[] = [1]
+    if (currentPage > 3) pages.push("ellipsis")
+    const start = Math.max(2, currentPage - 1)
+    const end = Math.min(totalPages - 1, currentPage + 1)
+    for (let i = start; i <= end; i++) pages.push(i)
+    if (currentPage < totalPages - 2) pages.push("ellipsis")
+    pages.push(totalPages)
+    return pages
+  }
+
+  const totalItems = filteredInvoices?.length ?? 0
+  const firstItem = totalItems === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1
+  const lastItem = Math.min(currentPage * itemsPerPage, totalItems)
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-end">
@@ -115,101 +134,145 @@ export default function MyInvoicesPage() {
               <p className="text-sm text-muted-foreground mt-1">Start by uploading your first invoice.</p>
             </div>
           ) : (
-            <div className="flex flex-col">
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent border-border/50">
-                      <TableHead className="w-[100px] h-10 py-2">{t('invoices.date')}</TableHead>
-                      <TableHead className="h-10 py-2">{t('invoices.supplier')}</TableHead>
-                      <TableHead className="w-[120px] h-10 py-2 text-center">{t('invoices.reference')}</TableHead>
-                      <TableHead className="w-[110px] h-10 py-2 text-right">{t('invoices.amount')}</TableHead>
-                      <TableHead className="w-[90px] h-10 py-2 text-right">{t('invoices.actions')}</TableHead>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent border-border/50">
+                    <TableHead className="w-[100px] h-10 py-2">{t('invoices.date')}</TableHead>
+                    <TableHead className="h-10 py-2">{t('invoices.supplier')}</TableHead>
+                    <TableHead className="w-[120px] h-10 py-2 text-center">{t('invoices.reference')}</TableHead>
+                    <TableHead className="w-[110px] h-10 py-2 text-right">{t('invoices.amount')}</TableHead>
+                    <TableHead className="w-[90px] h-10 py-2 text-right">{t('invoices.actions')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {paginatedInvoices?.map((invoice: any) => (
+                    <TableRow key={invoice.id || invoice._id} className="group border-border/40 hover:bg-accent/30 transition-colors">
+                      <TableCell className="py-2 text-[13px] font-medium">
+                        {invoice.invoiceDate ? format(new Date(invoice.invoiceDate), "MM/dd/yyyy") : "N/A"}
+                      </TableCell>
+                      <TableCell className="py-2">
+                        <div className="flex flex-col gap-0">
+                          <span className="font-bold text-[13px] leading-tight truncate max-w-[150px]">{invoice.supplier?.name || "Unknown"}</span>
+                          <span className="text-[9px] text-muted-foreground font-mono opacity-70">{invoice.matriculeFiscale}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="py-2 text-center">
+                        <Badge variant="outline" className="font-mono text-[9px] rounded-sm px-1.5 py-0 bg-accent/20 border-accent/30">
+                          {invoice.supplierReference}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="py-2 text-right font-bold text-primary text-[13px]">
+                        {Number(invoice.amount).toLocaleString()} <span className="text-[10px] text-muted-foreground">TND</span>
+                      </TableCell>
+                      <TableCell className="py-2 text-right">
+                        <div className="flex justify-end items-center gap-0.5">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 rounded-md"
+                            onClick={() => handleViewDetails(invoice)}
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                          </Button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md">
+                                <MoreVertical className="h-3.5 w-3.5" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-40 rounded-xl">
+                              <DropdownMenuItem className="cursor-pointer gap-2" onClick={() => handleViewDetails(invoice)}>
+                                <Eye className="h-4 w-4" /> Details
+                              </DropdownMenuItem>
+                              <DropdownMenuItem className="cursor-pointer gap-2" onClick={() => handleUpdate(invoice)}>
+                                <Edit className="h-4 w-4" /> Update
+                              </DropdownMenuItem>
+                              <DropdownMenuItem className="cursor-pointer gap-2 text-red-600 focus:text-red-600 focus:bg-red-50" onClick={() => handleDelete(invoice.id || invoice._id)}>
+                                <Trash2 className="h-4 w-4" /> Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                      </TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {paginatedInvoices?.map((invoice: any) => (
-                      <TableRow key={invoice.id || invoice._id} className="group border-border/40 hover:bg-accent/30 transition-colors">
-                        <TableCell className="py-2 text-[13px] font-medium">
-                          {invoice.invoiceDate ? format(new Date(invoice.invoiceDate), "MM/dd/yyyy") : "N/A"}
-                        </TableCell>
-                        <TableCell className="py-2">
-                          <div className="flex flex-col gap-0">
-                            <span className="font-bold text-[13px] leading-tight truncate max-w-[150px]">{invoice.supplier?.name || "Unknown"}</span>
-                            <span className="text-[9px] text-muted-foreground font-mono opacity-70">{invoice.matriculeFiscale}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="py-2 text-center">
-                          <Badge variant="outline" className="font-mono text-[9px] rounded-sm px-1.5 py-0 bg-accent/20 border-accent/30">
-                            {invoice.supplierReference}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="py-2 text-right font-bold text-primary text-[13px]">
-                          {Number(invoice.amount).toLocaleString()} <span className="text-[10px] text-muted-foreground">TND</span>
-                        </TableCell>
-                        <TableCell className="py-2 text-right">
-                          <div className="flex justify-end items-center gap-0.5">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-7 w-7 rounded-md"
-                              onClick={() => handleViewDetails(invoice)}
-                            >
-                              <Eye className="h-3.5 w-3.5" />
-                            </Button>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md">
-                                  <MoreVertical className="h-3.5 w-3.5" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end" className="w-40 rounded-xl">
-                                <DropdownMenuItem className="cursor-pointer gap-2" onClick={() => handleViewDetails(invoice)}>
-                                  <Eye className="h-4 w-4" /> Details
-                                </DropdownMenuItem>
-                                <DropdownMenuItem className="cursor-pointer gap-2" onClick={() => handleUpdate(invoice)}>
-                                  <Edit className="h-4 w-4" /> Update
-                                </DropdownMenuItem>
-                                <DropdownMenuItem className="cursor-pointer gap-2 text-red-600 focus:text-red-600 focus:bg-red-50" onClick={() => handleDelete(invoice.id || invoice._id)}>
-                                  <Trash2 className="h-4 w-4" /> Delete
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-
-              {totalPages > 1 && (
-                <div className="flex items-center justify-center gap-2 p-4 border-t border-border/50">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    disabled={currentPage === 1}
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </Button>
-                  <span className="text-sm font-medium">
-                    Page {currentPage} of {totalPages}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    disabled={currentPage === totalPages}
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-                </div>
-              )}
+                  ))}
+                </TableBody>
+              </Table>
             </div>
           )}
         </CardContent>
       </Card>
+
+      {/* Pagination row – only shown when there is more than one page */}
+      {!isLoading && totalPages > 1 && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-1">
+          {/* Summary */}
+          <p className="text-sm text-muted-foreground order-2 sm:order-1">
+            Showing{" "}
+            <span className="font-semibold text-foreground">{firstItem}–{lastItem}</span>
+            {" "}of{" "}
+            <span className="font-semibold text-foreground">{totalItems}</span> invoices
+          </p>
+
+          {/* Page controls */}
+          <nav className="flex items-center gap-1 order-1 sm:order-2" aria-label="Invoice pagination">
+            {/* Previous */}
+            <Button
+              id="pagination-prev"
+              variant="outline"
+              size="sm"
+              className="h-8 px-3 rounded-lg text-xs font-medium gap-1 disabled:opacity-40"
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Previous</span>
+            </Button>
+
+            {/* Numbered pages */}
+            {getPageNumbers().map((page, idx) =>
+              page === "ellipsis" ? (
+                <span
+                  key={`ellipsis-${idx}`}
+                  className="flex h-8 w-8 items-center justify-center text-xs text-muted-foreground select-none"
+                >
+                  …
+                </span>
+              ) : (
+                <Button
+                  key={page}
+                  id={`pagination-page-${page}`}
+                  variant={currentPage === page ? "default" : "ghost"}
+                  size="sm"
+                  className={`h-8 w-8 p-0 rounded-lg text-xs font-semibold transition-all ${
+                    currentPage === page
+                      ? "shadow-sm pointer-events-none"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                  onClick={() => setCurrentPage(page as number)}
+                  aria-current={currentPage === page ? "page" : undefined}
+                >
+                  {page}
+                </Button>
+              )
+            )}
+
+            {/* Next */}
+            <Button
+              id="pagination-next"
+              variant="outline"
+              size="sm"
+              className="h-8 px-3 rounded-lg text-xs font-medium gap-1 disabled:opacity-40"
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+            >
+              <span className="hidden sm:inline">Next</span>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Button>
+          </nav>
+        </div>
+      )}
 
       <InvoiceDetailsSheet
         invoice={selectedInvoice}
@@ -222,6 +285,6 @@ export default function MyInvoicesPage() {
         open={isUpdateOpen}
         onOpenChange={setIsUpdateOpen}
       />
-    </div >
+    </div>
   )
 }
