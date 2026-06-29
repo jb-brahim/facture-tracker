@@ -10,8 +10,8 @@ router.post('/register', validate(registerSchema), register);
 router.post('/login', validate(loginSchema), login);
 router.get('/me', protect, getMe);
 
-// Admin only routes for user management
-router.get('/', protect, authorize('admin'), getUsers);
-router.patch('/:id', protect, authorize('admin'), updateUser);
+// Admin and Owner routes for user management
+router.get('/', protect, authorize('admin', 'owner'), getUsers);
+router.patch('/:id', protect, authorize('admin', 'owner'), updateUser);
 
 module.exports = router;

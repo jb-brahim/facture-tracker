@@ -38,12 +38,12 @@ export default function AdminDashboard() {
   const { t } = useTranslation()
 
   useEffect(() => {
-    if (!loading && user?.role !== "admin") {
+    if (!loading && user?.role !== "admin" && user?.role !== "owner") {
       router.push("/invoices")
     }
   }, [user, loading, router])
 
-  if (loading || user?.role !== "admin") return null
+  if (loading || (user?.role !== "admin" && user?.role !== "owner")) return null
 
   if (isLoading) {
     return (

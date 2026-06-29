@@ -10,7 +10,7 @@ const router = express.Router();
 
 // All notification routes are protected and restricted to admin
 router.use(protect);
-router.use(authorize('admin'));
+router.use(authorize('admin', 'owner'));
 
 router.get('/', getNotifications);
 router.put('/read-all', markAllAsRead);

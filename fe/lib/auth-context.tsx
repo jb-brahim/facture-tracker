@@ -55,7 +55,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem("accessToken", accessToken)
     localStorage.setItem("refreshToken", refreshToken)
     setUser(userData)
-    router.push(userData.role === "admin" ? "/dashboard" : "/invoices")
+    router.push(userData.role === "admin" || userData.role === "owner" ? "/dashboard" : "/invoices")
   }
 
   const logout = () => {
