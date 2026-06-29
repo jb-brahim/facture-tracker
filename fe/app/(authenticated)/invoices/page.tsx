@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { format } from "date-fns"
-import { FileText, Search, Sparkles, MoreVertical, Eye, Trash2, Edit, Loader2 } from "lucide-react"
+import { FileText, Search, MoreVertical, Eye, Trash2, Edit, Loader2, ChevronLeft, ChevronRight } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
@@ -26,6 +26,8 @@ export default function MyInvoicesPage() {
   const { user, loading } = useAuth()
   const router = useRouter()
   const [search, setSearch] = useState("")
+  const [currentPage, setCurrentPage] = useState(1)
+  const itemsPerPage = 10
   const [selectedInvoice, setSelectedInvoice] = useState<any>(null)
   const [isDetailsOpen, setIsDetailsOpen] = useState(false)
   const [isUpdateOpen, setIsUpdateOpen] = useState(false)
@@ -46,6 +48,16 @@ export default function MyInvoicesPage() {
       inv.supplierReference?.toLowerCase().includes(search.toLowerCase()) ||
       inv.supplier?.name?.toLowerCase().includes(search.toLowerCase()),
   )
+
+  const totalPages = Math.ceil((filteredInvoices?.length || 0) / itemsPerPage)
+  const paginatedInvoices = filteredInvoices?.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  )
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [search])
 
   const handleDelete = async (id: string) => {
     if (confirm("Are you sure you want to delete this invoice? This will also update the supplier balance.")) {
@@ -103,71 +115,97 @@ export default function MyInvoicesPage() {
               <p className="text-sm text-muted-foreground mt-1">Start by uploading your first invoice.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="hover:bg-transparent border-border/50">
-                    <TableHead className="w-[100px] h-10 py-2">{t('invoices.date')}</TableHead>
-                    <TableHead className="h-10 py-2">{t('invoices.supplier')}</TableHead>
-                    <TableHead className="w-[120px] h-10 py-2 text-center">{t('invoices.reference')}</TableHead>
-                    <TableHead className="w-[110px] h-10 py-2 text-right">{t('invoices.amount')}</TableHead>
-                    <TableHead className="w-[90px] h-10 py-2 text-right">{t('invoices.actions')}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredInvoices?.map((invoice: any) => (
-                    <TableRow key={invoice.id || invoice._id} className="group border-border/40 hover:bg-accent/30 transition-colors">
-                      <TableCell className="py-2 text-[13px] font-medium">
-                        {invoice.invoiceDate ? format(new Date(invoice.invoiceDate), "MM/dd/yyyy") : "N/A"}
-                      </TableCell>
-                      <TableCell className="py-2">
-                        <div className="flex flex-col gap-0">
-                          <span className="font-bold text-[13px] leading-tight truncate max-w-[150px]">{invoice.supplier?.name || "Unknown"}</span>
-                          <span className="text-[9px] text-muted-foreground font-mono opacity-70">{invoice.matriculeFiscale}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="py-2 text-center">
-                        <Badge variant="outline" className="font-mono text-[9px] rounded-sm px-1.5 py-0 bg-accent/20 border-accent/30">
-                          {invoice.supplierReference}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="py-2 text-right font-bold text-primary text-[13px]">
-                        {Number(invoice.amount).toLocaleString()} <span className="text-[10px] text-muted-foreground">TND</span>
-                      </TableCell>
-                      <TableCell className="py-2 text-right">
-                        <div className="flex justify-end items-center gap-0.5">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7 rounded-md"
-                            onClick={() => handleViewDetails(invoice)}
-                          >
-                            <Eye className="h-3.5 w-3.5" />
-                          </Button>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md">
-                                <MoreVertical className="h-3.5 w-3.5" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-40 rounded-xl">
-                              <DropdownMenuItem className="cursor-pointer gap-2" onClick={() => handleViewDetails(invoice)}>
-                                <Eye className="h-4 w-4" /> Details
-                              </DropdownMenuItem>
-                              <DropdownMenuItem className="cursor-pointer gap-2" onClick={() => handleUpdate(invoice)}>
-                                <Edit className="h-4 w-4" /> Update
-                              </DropdownMenuItem>
-                              <DropdownMenuItem className="cursor-pointer gap-2 text-red-600 focus:text-red-600 focus:bg-red-50" onClick={() => handleDelete(invoice.id || invoice._id)}>
-                                <Trash2 className="h-4 w-4" /> Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                      </TableCell>
+            <div className="flex flex-col">
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent border-border/50">
+                      <TableHead className="w-[100px] h-10 py-2">{t('invoices.date')}</TableHead>
+                      <TableHead className="h-10 py-2">{t('invoices.supplier')}</TableHead>
+                      <TableHead className="w-[120px] h-10 py-2 text-center">{t('invoices.reference')}</TableHead>
+                      <TableHead className="w-[110px] h-10 py-2 text-right">{t('invoices.amount')}</TableHead>
+                      <TableHead className="w-[90px] h-10 py-2 text-right">{t('invoices.actions')}</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {paginatedInvoices?.map((invoice: any) => (
+                      <TableRow key={invoice.id || invoice._id} className="group border-border/40 hover:bg-accent/30 transition-colors">
+                        <TableCell className="py-2 text-[13px] font-medium">
+                          {invoice.invoiceDate ? format(new Date(invoice.invoiceDate), "MM/dd/yyyy") : "N/A"}
+                        </TableCell>
+                        <TableCell className="py-2">
+                          <div className="flex flex-col gap-0">
+                            <span className="font-bold text-[13px] leading-tight truncate max-w-[150px]">{invoice.supplier?.name || "Unknown"}</span>
+                            <span className="text-[9px] text-muted-foreground font-mono opacity-70">{invoice.matriculeFiscale}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="py-2 text-center">
+                          <Badge variant="outline" className="font-mono text-[9px] rounded-sm px-1.5 py-0 bg-accent/20 border-accent/30">
+                            {invoice.supplierReference}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="py-2 text-right font-bold text-primary text-[13px]">
+                          {Number(invoice.amount).toLocaleString()} <span className="text-[10px] text-muted-foreground">TND</span>
+                        </TableCell>
+                        <TableCell className="py-2 text-right">
+                          <div className="flex justify-end items-center gap-0.5">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 rounded-md"
+                              onClick={() => handleViewDetails(invoice)}
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                            </Button>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md">
+                                  <MoreVertical className="h-3.5 w-3.5" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-40 rounded-xl">
+                                <DropdownMenuItem className="cursor-pointer gap-2" onClick={() => handleViewDetails(invoice)}>
+                                  <Eye className="h-4 w-4" /> Details
+                                </DropdownMenuItem>
+                                <DropdownMenuItem className="cursor-pointer gap-2" onClick={() => handleUpdate(invoice)}>
+                                  <Edit className="h-4 w-4" /> Update
+                                </DropdownMenuItem>
+                                <DropdownMenuItem className="cursor-pointer gap-2 text-red-600 focus:text-red-600 focus:bg-red-50" onClick={() => handleDelete(invoice.id || invoice._id)}>
+                                  <Trash2 className="h-4 w-4" /> Delete
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {totalPages > 1 && (
+                <div className="flex items-center justify-center gap-2 p-4 border-t border-border/50">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                  <span className="text-sm font-medium">
+                    Page {currentPage} of {totalPages}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={currentPage === totalPages}
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
             </div>
           )}
         </CardContent>
@@ -187,5 +225,3 @@ export default function MyInvoicesPage() {
     </div >
   )
 }
-
-
