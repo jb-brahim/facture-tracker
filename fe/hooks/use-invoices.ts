@@ -5,7 +5,8 @@ export function useInvoices(filters?: any) {
   return useQuery({
     queryKey: ["invoices", filters],
     queryFn: async () => {
-      const { data } = await api.get("/invoices", { params: filters })
+      // Fetch all invoices — use a high limit so client-side pagination works
+      const { data } = await api.get("/invoices", { params: { limit: 1000, ...filters } })
       return data.data // Return the array strictly
     },
   })
