@@ -1,6 +1,7 @@
 const Payment = require('../models/Payment');
 const Notification = require('../models/Notification');
 const Supplier = require('../models/Supplier');
+const ActivityLog = require('../models/ActivityLog');
 const AppError = require('../utils/AppError');
 
 const LOW_BALANCE_THRESHOLD_PCT = 10; // 10%
@@ -70,6 +71,21 @@ const createPayment = async (data, user) => {
     data.createdBy = user.id;
 
     const payment = await Payment.create(data);
+
+    // Log activity
+    await ActivityLog.create({
+        entityType: 'payment',
+        action: 'created',
+        paymentType: payment.type,
+        invoiceRef: payment.reference,
+        supplierName: supplier.name,
+        amount: payment.amount,
+        previousAmount: null,
+        performedBy: user ? user.id : null,
+        performedByName: user ? (user.name || user.email || 'Unknown') : 'System',
+        paymentId: payment._id
+    });
+
     return payment;
 };
 
@@ -125,13 +141,28 @@ const getPayment = async (id) => {
 /**
  * Cancel (soft-delete) a payment.
  */
-const cancelPayment = async (id) => {
-    const payment = await Payment.findById(id);
+const cancelPayment = async (id, user) => {
+    const payment = await Payment.findById(id).populate('supplier', 'name');
     if (!payment) {
         throw new AppError('Payment not found', 404);
     }
     payment.status = 'cancelled';
     await payment.save();
+
+    // Log activity
+    await ActivityLog.create({
+        entityType: 'payment',
+        action: 'cancelled',
+        paymentType: payment.type,
+        invoiceRef: payment.reference,
+        supplierName: payment.supplier ? payment.supplier.name : 'Unknown',
+        amount: payment.amount,
+        previousAmount: null,
+        performedBy: user ? user.id : null,
+        performedByName: user ? (user.name || user.email || 'Unknown') : 'System',
+        paymentId: payment._id
+    });
+
     return payment;
 };
 
@@ -199,11 +230,13 @@ const getSupplierLedger = async (supplierId) => {
  * Allows editing reference, amount, date, dueDate, bank, type.
  * Recalculates remainingAmount proportionally if amount changes.
  */
-const updatePayment = async (id, data) => {
-    const payment = await Payment.findById(id);
+const updatePayment = async (id, data, user) => {
+    const payment = await Payment.findById(id).populate('supplier', 'name');
     if (!payment) {
         throw new AppError('Payment not found', 404);
     }
+
+    const previousAmount = payment.amount;
 
     // If amount is being changed, adjust remainingAmount proportionally
     if (data.amount !== undefined && data.amount !== payment.amount) {
@@ -229,18 +262,54 @@ const updatePayment = async (id, data) => {
     });
 
     await payment.save();
+
+    // Log activity
+    await ActivityLog.create({
+        entityType: 'payment',
+        action: 'updated',
+        paymentType: payment.type,
+        invoiceRef: payment.reference,
+        supplierName: payment.supplier ? payment.supplier.name : 'Unknown',
+        amount: payment.amount,
+        previousAmount: previousAmount,
+        performedBy: user ? user.id : null,
+        performedByName: user ? (user.name || user.email || 'Unknown') : 'System',
+        paymentId: payment._id
+    });
+
     return payment;
 };
 
 /**
  * Permanently delete a payment record.
  */
-const deletePayment = async (id) => {
-    const payment = await Payment.findById(id);
+const deletePayment = async (id, user) => {
+    const payment = await Payment.findById(id).populate('supplier', 'name');
     if (!payment) {
         throw new AppError('Payment not found', 404);
     }
+
+    const paymentType = payment.type;
+    const reference = payment.reference;
+    const supplierName = payment.supplier ? payment.supplier.name : 'Unknown';
+    const amount = payment.amount;
+
     await payment.deleteOne();
+
+    // Log activity
+    await ActivityLog.create({
+        entityType: 'payment',
+        action: 'deleted',
+        paymentType: paymentType,
+        invoiceRef: reference,
+        supplierName: supplierName,
+        amount: amount,
+        previousAmount: null,
+        performedBy: user ? user.id : null,
+        performedByName: user ? (user.name || user.email || 'Unknown') : 'System',
+        paymentId: null
+    });
+
     return true;
 };
 

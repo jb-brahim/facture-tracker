@@ -1,10 +1,20 @@
 const mongoose = require('mongoose');
 
 const ActivityLogSchema = new mongoose.Schema({
+    entityType: {
+        type: String,
+        enum: ['invoice', 'payment'],
+        default: 'invoice'
+    },
     action: {
         type: String,
-        enum: ['created', 'updated', 'deleted'],
+        enum: ['created', 'updated', 'deleted', 'cancelled'],
         required: true
+    },
+    paymentType: {
+        type: String,
+        enum: ['cheque', 'traite'],
+        default: null
     },
     invoiceRef: {
         type: String,
@@ -33,6 +43,11 @@ const ActivityLogSchema = new mongoose.Schema({
     invoiceId: {
         type: mongoose.Schema.ObjectId,
         ref: 'Invoice',
+        default: null
+    },
+    paymentId: {
+        type: mongoose.Schema.ObjectId,
+        ref: 'Payment',
         default: null
     },
     createdAt: {

@@ -44,7 +44,7 @@ exports.getPayment = catchAsync(async (req, res, next) => {
 // @route   DELETE /api/v1/payments/:id/cancel
 // @access  Private (Admin, Accountant)
 exports.cancelPayment = catchAsync(async (req, res, next) => {
-    const payment = await paymentService.cancelPayment(req.params.id);
+    const payment = await paymentService.cancelPayment(req.params.id, req.user);
 
     res.status(200).json({
         success: true,
@@ -56,7 +56,7 @@ exports.cancelPayment = catchAsync(async (req, res, next) => {
 // @route   PUT /api/v1/payments/:id
 // @access  Private (Admin, Accountant)
 exports.updatePayment = catchAsync(async (req, res, next) => {
-    const payment = await paymentService.updatePayment(req.params.id, req.body);
+    const payment = await paymentService.updatePayment(req.params.id, req.body, req.user);
 
     res.status(200).json({
         success: true,
@@ -68,7 +68,7 @@ exports.updatePayment = catchAsync(async (req, res, next) => {
 // @route   DELETE /api/v1/payments/:id
 // @access  Private (Admin, Accountant)
 exports.deletePayment = catchAsync(async (req, res, next) => {
-    await paymentService.deletePayment(req.params.id);
+    await paymentService.deletePayment(req.params.id, req.user);
 
     res.status(200).json({
         success: true,

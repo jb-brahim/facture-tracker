@@ -11,6 +11,8 @@ exports.getActivityLogs = catchAsync(async (req, res, next) => {
 
     const filter = {};
     if (req.query.action) filter.action = req.query.action;
+    if (req.query.entityType) filter.entityType = req.query.entityType;
+    if (req.query.paymentType) filter.paymentType = req.query.paymentType;
 
     const [logs, total] = await Promise.all([
         ActivityLog.find(filter)
