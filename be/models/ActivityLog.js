@@ -13,7 +13,7 @@ const ActivityLogSchema = new mongoose.Schema({
     },
     paymentType: {
         type: String,
-        enum: ['cheque', 'traite'],
+        enum: ['cheque', 'traite', 'virement'],
         default: null
     },
     invoiceRef: {

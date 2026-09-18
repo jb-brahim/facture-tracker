@@ -49,8 +49,9 @@ const applyInvoiceToPayments = async (supplierId, amountToDeduct) => {
         ) {
             payment.lowBalanceNotified = true;
             const supplier = await Supplier.findById(supplierId).select('name');
+            const typeLabel = payment.type === 'cheque' ? 'Cheque' : payment.type === 'traite' ? 'Traite' : 'Virement';
             await Notification.create({
-                message: `⚠️ Payment ${payment.type === 'cheque' ? 'Cheque' : 'Traite'} #${payment.reference} for ${supplier?.name || 'supplier'} is running low: ${payment.remainingAmount.toFixed(3)} TND remaining (≤ ${LOW_BALANCE_THRESHOLD_PCT}% of ${payment.amount.toFixed(3)} TND)`,
+                message: `⚠️ Payment ${typeLabel} #${payment.reference} for ${supplier?.name || 'supplier'} is running low: ${payment.remainingAmount.toFixed(3)} TND remaining (≤ ${LOW_BALANCE_THRESHOLD_PCT}% of ${payment.amount.toFixed(3)} TND)`,
                 type: 'payment'
             });
         }
@@ -60,12 +61,22 @@ const applyInvoiceToPayments = async (supplierId, amountToDeduct) => {
 };
 
 /**
- * Create a new payment (cheque or traite).
+ * Create a new payment (cheque, traite, or virement).
  */
 const createPayment = async (data, user) => {
     const supplier = await Supplier.findById(data.supplier);
     if (!supplier) {
         throw new AppError('Supplier not found', 404);
+    }
+
+    if (data.type === 'virement') {
+        data.virementType = data.virementType || 'simple';
+        if (Array.isArray(data.transfers) && data.transfers.length > 0) {
+            const sumTransfers = data.transfers.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+            if (sumTransfers > 0) {
+                data.amount = sumTransfers;
+            }
+        }
     }
 
     data.createdBy = user.id;
@@ -184,18 +195,22 @@ const getSupplierLedger = async (supplierId) => {
     ]);
 
     // Map payments as DEBIT entries (adds to prepaid balance)
-    const paymentEntries = payments.map(p => ({
-        _id: p._id,
-        date: p.date,
-        type: p.type === 'cheque' ? 'CHQ' : 'TRT',
-        label: `${p.type === 'cheque' ? 'Chèque' : 'Traite'} #${p.reference}${p.bank ? ` - ${p.bank}` : ''}`,
-        reference: p.reference,
-        debit: p.amount,   // Payment gives credit to our account
-        credit: 0,
-        status: p.status,
-        remainingAmount: p.remainingAmount,
-        entryType: 'payment'
-    }));
+    const paymentEntries = payments.map(p => {
+        const typeCode = p.type === 'cheque' ? 'CHQ' : p.type === 'traite' ? 'TRT' : 'VIR';
+        const typeName = p.type === 'cheque' ? 'Chèque' : p.type === 'traite' ? 'Traite' : 'Virement';
+        return {
+            _id: p._id,
+            date: p.date,
+            type: typeCode,
+            label: `${typeName} #${p.reference}${p.bank ? ` - ${p.bank}` : ''}`,
+            reference: p.reference,
+            debit: p.amount,   // Payment gives credit to our account
+            credit: 0,
+            status: p.status,
+            remainingAmount: p.remainingAmount,
+            entryType: 'payment'
+        };
+    });
 
     // Map invoices as CREDIT entries (reduces prepaid balance)
     const invoiceEntries = invoices.map(i => ({
@@ -238,6 +253,14 @@ const updatePayment = async (id, data, user) => {
 
     const previousAmount = payment.amount;
 
+    const newType = data.type || payment.type;
+    if (newType === 'virement' && Array.isArray(data.transfers) && data.transfers.length > 0) {
+        const sumTransfers = data.transfers.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+        if (sumTransfers > 0) {
+            data.amount = sumTransfers;
+        }
+    }
+
     // If amount is being changed, adjust remainingAmount proportionally
     if (data.amount !== undefined && data.amount !== payment.amount) {
         const usedAmount = payment.amount - payment.remainingAmount;
@@ -254,7 +277,7 @@ const updatePayment = async (id, data, user) => {
     }
 
     // Update editable fields
-    const editableFields = ['reference', 'amount', 'date', 'dueDate', 'bank', 'type'];
+    const editableFields = ['reference', 'amount', 'date', 'dueDate', 'bank', 'type', 'virementType', 'transfers'];
     editableFields.forEach(field => {
         if (data[field] !== undefined) {
             payment[field] = data[field];

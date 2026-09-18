@@ -20,7 +20,8 @@ import {
   CreditCard,
   Landmark,
   Ban,
-  Receipt
+  Receipt,
+  Send
 } from "lucide-react"
 import { useState, useMemo } from "react"
 import { format } from "date-fns"
@@ -55,6 +56,8 @@ export default function ActivityLogsPage() {
         matchesEntity = log.paymentType === "cheque"
       } else if (entityFilter === "traite") {
         matchesEntity = log.paymentType === "traite"
+      } else if (entityFilter === "virement") {
+        matchesEntity = log.paymentType === "virement"
       }
 
       // Action Filter
@@ -307,6 +310,14 @@ export default function ActivityLogsPage() {
             >
               <Landmark className="h-3.5 w-3.5" /> Traites
             </Button>
+            <Button
+              variant={entityFilter === "virement" ? "default" : "ghost"}
+              size="sm"
+              className="rounded-lg text-xs font-medium h-8 text-purple-500 gap-1"
+              onClick={() => setEntityFilter("virement")}
+            >
+              <Send className="h-3.5 w-3.5" /> Virements
+            </Button>
           </div>
 
           {/* Action filter buttons */}
@@ -394,6 +405,7 @@ export default function ActivityLogsPage() {
                     const isPayment = log.entityType === "payment" || log.paymentType
                     const isCheque = log.paymentType === "cheque"
                     const isTraite = log.paymentType === "traite"
+                    const isVirement = log.paymentType === "virement"
 
                     return (
                       <TableRow 
@@ -417,6 +429,10 @@ export default function ActivityLogsPage() {
                           ) : isTraite ? (
                             <Badge className="bg-amber-500/10 text-amber-500 hover:bg-amber-500/15 border-amber-500/20 px-2 py-0.5 rounded-md text-[11px] font-bold gap-1">
                               <Landmark className="h-3 w-3" /> Traite
+                            </Badge>
+                          ) : isVirement ? (
+                            <Badge className="bg-purple-500/10 text-purple-500 hover:bg-purple-500/15 border-purple-500/20 px-2 py-0.5 rounded-md text-[11px] font-bold gap-1">
+                              <Send className="h-3 w-3" /> Virement
                             </Badge>
                           ) : isPayment ? (
                             <Badge className="bg-purple-500/10 text-purple-500 hover:bg-purple-500/15 border-purple-500/20 px-2 py-0.5 rounded-md text-[11px] font-bold gap-1">

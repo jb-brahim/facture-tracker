@@ -206,10 +206,18 @@ export default function PaymentsPage() {
                             className={`font-bold text-xs ${
                               payment.type === "cheque"
                                 ? "bg-emerald-500/10 text-emerald-700 border-emerald-500/30"
-                                : "bg-blue-500/10 text-blue-700 border-blue-500/30"
+                                : payment.type === "traite"
+                                ? "bg-blue-500/10 text-blue-700 border-blue-500/30"
+                                : "bg-purple-500/10 text-purple-700 border-purple-500/30"
                             }`}
                           >
-                            {payment.type === "cheque" ? t("payments.cheque") : t("payments.traite")}
+                            {payment.type === "cheque"
+                              ? t("payments.cheque")
+                              : payment.type === "traite"
+                              ? t("payments.traite")
+                              : payment.virementType === "multiple"
+                              ? `${t("payments.virement")} (M)`
+                              : `${t("payments.virement")} (S)`}
                           </Badge>
                         </TableCell>
 
@@ -232,11 +240,22 @@ export default function PaymentsPage() {
 
                         {/* Reference */}
                         <TableCell>
-                          <span className="font-mono text-xs bg-accent/50 px-2 py-1 rounded-lg">
+                          <span className="font-mono text-xs bg-accent/50 px-2 py-1 rounded-lg font-bold">
                             {payment.reference}
                           </span>
                           {payment.bank && (
                             <p className="text-[10px] text-muted-foreground mt-0.5">{payment.bank}</p>
+                          )}
+                          {payment.type === "virement" && payment.transfers && payment.transfers.length > 0 && (
+                            <div className="mt-1 space-y-0.5 text-[10px] text-muted-foreground">
+                              {payment.transfers.map((tr: any, idx: number) => (
+                                <p key={idx} className="truncate max-w-[200px]" title={`${tr.beneficiaryName || ""} - ${tr.rib || ""}`}>
+                                  <span className="font-medium text-foreground">{tr.beneficiaryName || "—"}</span>
+                                  {tr.rib ? ` (RIB: ${tr.rib})` : ""}
+                                  {tr.motif ? ` — ${tr.motif}` : ""}
+                                </p>
+                              ))}
+                            </div>
                           )}
                         </TableCell>
 

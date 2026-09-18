@@ -8,9 +8,20 @@ const PaymentSchema = new mongoose.Schema({
     },
     type: {
         type: String,
-        enum: ['cheque', 'traite'],
-        required: [true, 'Please specify payment type (cheque or traite)']
+        enum: ['cheque', 'traite', 'virement'],
+        required: [true, 'Please specify payment type (cheque, traite, or virement)']
     },
+    virementType: {
+        type: String,
+        enum: ['simple', 'multiple'],
+        default: null
+    },
+    transfers: [{
+        beneficiaryName: { type: String, trim: true },
+        rib: { type: String, trim: true },
+        amount: { type: Number },
+        motif: { type: String, trim: true }
+    }],
     reference: {
         type: String,
         required: [true, 'Please add a payment reference number'],
