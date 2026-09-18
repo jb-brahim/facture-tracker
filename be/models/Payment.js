@@ -4,7 +4,8 @@ const PaymentSchema = new mongoose.Schema({
     supplier: {
         type: mongoose.Schema.ObjectId,
         ref: 'Supplier',
-        required: [true, 'Please select a supplier']
+        required: false,
+        default: null
     },
     type: {
         type: String,

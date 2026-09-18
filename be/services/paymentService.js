@@ -64,9 +64,14 @@ const applyInvoiceToPayments = async (supplierId, amountToDeduct) => {
  * Create a new payment (cheque, traite, or virement).
  */
 const createPayment = async (data, user) => {
-    const supplier = await Supplier.findById(data.supplier);
-    if (!supplier) {
-        throw new AppError('Supplier not found', 404);
+    let supplier = null;
+    if (data.supplier) {
+        supplier = await Supplier.findById(data.supplier);
+        if (!supplier) {
+            throw new AppError('Supplier not found', 404);
+        }
+    } else {
+        data.supplier = null;
     }
 
     if (data.type === 'virement') {
@@ -89,7 +94,7 @@ const createPayment = async (data, user) => {
         action: 'created',
         paymentType: payment.type,
         invoiceRef: payment.reference,
-        supplierName: supplier.name,
+        supplierName: supplier ? supplier.name : '—',
         amount: payment.amount,
         previousAmount: null,
         performedBy: user ? user.id : null,
@@ -276,8 +281,12 @@ const updatePayment = async (id, data, user) => {
         }
     }
 
+    if (data.supplier !== undefined) {
+        data.supplier = data.supplier ? data.supplier : null;
+    }
+
     // Update editable fields
-    const editableFields = ['reference', 'amount', 'date', 'dueDate', 'bank', 'type', 'virementType', 'transfers'];
+    const editableFields = ['reference', 'amount', 'date', 'dueDate', 'bank', 'type', 'virementType', 'transfers', 'supplier'];
     editableFields.forEach(field => {
         if (data[field] !== undefined) {
             payment[field] = data[field];

@@ -16,8 +16,9 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toast } from "react-hot-toast"
-import { CreditCard, Loader2, Save, Send, Plus, Trash2, User, Landmark, FileText } from "lucide-react"
+import { CreditCard, Loader2, Save, Send, Plus, Trash2, User, Landmark, FileText, Building2 } from "lucide-react"
 import { useUpdatePayment } from "@/hooks/use-payments"
+import { useSuppliers } from "@/hooks/use-invoices"
 import { format } from "date-fns"
 
 const transferItemSchema = z.object({
@@ -28,6 +29,7 @@ const transferItemSchema = z.object({
 })
 
 const paymentSchema = z.object({
+  supplier: z.string().optional(),
   type: z.enum(["cheque", "traite", "virement"]),
   virementType: z.enum(["simple", "multiple"]).optional(),
   reference: z.string().min(1, "Reference number is required"),
@@ -50,6 +52,7 @@ export function EditPaymentDialog({ payment, open, onOpenChange }: EditPaymentDi
   const [loading, setLoading] = useState(false)
   const { t } = useTranslation()
   const updatePayment = useUpdatePayment()
+  const { data: suppliers } = useSuppliers()
 
   const {
     register,
@@ -80,7 +83,10 @@ export function EditPaymentDialog({ payment, open, onOpenChange }: EditPaymentDi
           ? payment.transfers
           : [{ beneficiaryName: "", rib: "", amount: undefined, motif: "" }]
 
+      const supplierId = payment.supplier?._id || payment.supplier || ""
+
       reset({
+        supplier: supplierId,
         type: payment.type || "cheque",
         virementType: payment.virementType || "simple",
         reference: payment.reference || "",
@@ -110,7 +116,10 @@ export function EditPaymentDialog({ payment, open, onOpenChange }: EditPaymentDi
   const onSubmit = async (data: PaymentFormValues) => {
     setLoading(true)
     try {
-      const payload = { ...data }
+      const payload: any = { ...data }
+      if (!payload.supplier) {
+        payload.supplier = null
+      }
       if (payload.type !== "virement") {
         delete payload.virementType
         delete payload.transfers
@@ -313,17 +322,23 @@ export function EditPaymentDialog({ payment, open, onOpenChange }: EditPaymentDi
             </div>
           )}
 
-          {/* Supplier (read-only) */}
+          {/* Supplier */}
           <div className="space-y-2">
-            <Label>{t("payments.supplier")}</Label>
-            <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-border/50 bg-accent/30 text-sm">
-              <CreditCard className="h-4 w-4 text-muted-foreground" />
-              <span className="font-medium">{payment?.supplier?.name || "—"}</span>
-              {payment?.supplier?.matriculeFiscale && (
-                <span className="text-xs text-muted-foreground font-mono ml-auto">
-                  {payment.supplier.matriculeFiscale}
-                </span>
-              )}
+            <Label htmlFor="edit-supplier">{t("payments.supplier")}</Label>
+            <div className="relative group">
+              <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+              <select
+                id="edit-supplier"
+                {...register("supplier")}
+                className="w-full pl-10 pr-4 h-10 rounded-xl border border-border/50 bg-background/50 text-sm focus:border-primary focus:outline-none transition-all"
+              >
+                <option value="">-- None / No Supplier (Optional) --</option>
+                {suppliers?.map((s: any) => (
+                  <option key={s._id} value={s._id}>
+                    {s.name} — {s.matriculeFiscale}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 

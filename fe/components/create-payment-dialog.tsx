@@ -30,7 +30,7 @@ const transferItemSchema = z.object({
 })
 
 const paymentSchema = z.object({
-  supplier: z.string().min(1, "Please select a supplier"),
+  supplier: z.string().optional(),
   type: z.enum(["cheque", "traite", "virement"]),
   virementType: z.enum(["simple", "multiple"]).optional(),
   reference: z.string().min(1, "Reference number is required"),
@@ -100,6 +100,9 @@ export function CreatePaymentDialog({ onSuccess, trigger }: CreatePaymentDialogP
     try {
       // Clean up payload based on payment type
       const payload = { ...data }
+      if (!payload.supplier) {
+        delete payload.supplier
+      }
       if (payload.type !== "virement") {
         delete payload.virementType
         delete payload.transfers
@@ -327,7 +330,7 @@ export function CreatePaymentDialog({ onSuccess, trigger }: CreatePaymentDialogP
                 {...register("supplier")}
                 className="w-full pl-10 pr-4 h-10 rounded-xl border border-border/50 bg-background/50 text-sm focus:border-primary focus:outline-none transition-all"
               >
-                <option value="">{t("invoices.new.selectSupplier")}</option>
+                <option value="">-- None / No Supplier (Optional) --</option>
                 {suppliers?.map((s: any) => (
                   <option key={s._id} value={s._id}>
                     {s.name} — {s.matriculeFiscale}
