@@ -23,7 +23,12 @@ import { format } from "date-fns"
 
 const transferItemSchema = z.object({
   beneficiaryName: z.string().optional(),
-  rib: z.string().optional(),
+  rib: z
+    .string()
+    .optional()
+    .refine((val) => !val || /^[0-9\s-]{20,24}$/.test(val.trim()), {
+      message: "RIB must contain 20 digits",
+    }),
   amount: z.coerce.number().optional(),
   motif: z.string().optional(),
 })
