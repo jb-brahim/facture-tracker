@@ -21,7 +21,8 @@ export function useAllInvoices(filters: any) {
       return {
         invoices: data.data,
         total: data.pagination.total,
-        hasMore: data.pagination.page * data.pagination.limit < data.pagination.total
+        hasMore: data.pagination.page * data.pagination.limit < data.pagination.total,
+        summary: data.summary || { totalAmount: 0, totalRsAmount: 0, totalNetPayable: 0 },
       }
     },
     refetchInterval: 30000,

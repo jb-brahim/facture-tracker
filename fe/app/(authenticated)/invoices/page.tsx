@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { format } from "date-fns"
-import { FileText, Search, MoreVertical, Eye, Trash2, Edit, Loader2, ChevronLeft, ChevronRight } from "lucide-react"
+import { FileText, Search, MoreVertical, Eye, Trash2, Edit, Loader2, ChevronLeft, ChevronRight, Landmark, Receipt, Wallet } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
@@ -98,6 +98,12 @@ export default function MyInvoicesPage() {
   const totalItems = filteredInvoices?.length ?? 0
   const firstItem = totalItems === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1
   const lastItem = Math.min(currentPage * itemsPerPage, totalItems)
+  const totalFactures = (filteredInvoices || []).reduce((s: number, inv: any) => s + (Number(inv.amount) || 0), 0)
+  const totalRS = (filteredInvoices || []).reduce((s: number, inv: any) => s + (Number(inv.rsAmount) || 0), 0)
+  const totalNet = (filteredInvoices || []).reduce(
+    (s: number, inv: any) => s + (Number(inv.netPayable) || Math.max(0, (Number(inv.amount) || 0) - (Number(inv.rsAmount) || 0))),
+    0
+  )
 
   return (
     <div className="space-y-6">
@@ -106,6 +112,58 @@ export default function MyInvoicesPage() {
           <h1 className="text-4xl font-bold tracking-tight text-balance">{t('invoices.myInvoices')}</h1>
           <p className="text-base text-muted-foreground text-pretty">Track and manage your submitted invoice records</p>
         </div>
+      </div>
+
+      {/* Summary KPI Row including Total Retenue à la Source */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Card className="border-border/50 shadow-sm">
+          <CardContent className="pt-4 pb-3.5 px-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-primary/10 shrink-0">
+                <Receipt className="h-5 w-5 text-primary" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground font-medium">Total Factures (TTC)</p>
+                <p className="text-xl font-bold text-foreground truncate tabular-nums">
+                  {totalFactures.toLocaleString("fr-TN", { minimumFractionDigits: 3 })}{" "}
+                  <span className="text-xs font-normal text-muted-foreground">TND</span>
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-indigo-500/30 bg-indigo-500/[0.02] shadow-sm">
+          <CardContent className="pt-4 pb-3.5 px-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-indigo-500/10 shrink-0">
+                <Landmark className="h-5 w-5 text-indigo-600" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground font-medium">Total Retenue à la Source (À payer)</p>
+                <p className="text-xl font-bold text-indigo-600 truncate tabular-nums">
+                  {totalRS.toLocaleString("fr-TN", { minimumFractionDigits: 3 })}{" "}
+                  <span className="text-xs font-normal text-muted-foreground">TND</span>
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-border/50 shadow-sm">
+          <CardContent className="pt-4 pb-3.5 px-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-emerald-500/10 shrink-0">
+                <Wallet className="h-5 w-5 text-emerald-600" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground font-medium">Total Net à Payer</p>
+                <p className="text-xl font-bold text-emerald-600 truncate tabular-nums">
+                  {totalNet.toLocaleString("fr-TN", { minimumFractionDigits: 3 })}{" "}
+                  <span className="text-xs font-normal text-muted-foreground">TND</span>
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       <div className="relative max-w-md">

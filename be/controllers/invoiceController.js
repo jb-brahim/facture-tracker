@@ -100,7 +100,7 @@ exports.createInvoice = catchAsync(async (req, res, next) => {
 // @route   GET /api/v1/invoices
 // @access  Private (Read Access: Admin, maybe Accountant)
 exports.getInvoices = catchAsync(async (req, res, next) => {
-    const { results, total, page, limit } = await invoiceService.getInvoices(req.query);
+    const { results, total, page, limit, summary } = await invoiceService.getInvoices(req.query);
 
     res.status(200).json({
         success: true,
@@ -110,6 +110,7 @@ exports.getInvoices = catchAsync(async (req, res, next) => {
             page,
             limit
         },
+        summary,
         data: results
     });
 });

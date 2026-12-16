@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { format } from "date-fns"
 import { SecureImage } from "@/components/secure-image"
 import { Button } from "@/components/ui/button"
-import { Download, ExternalLink, Loader2, Search, FileDown, FileSpreadsheet, Eye } from "lucide-react"
+import { Download, ExternalLink, Loader2, Search, FileDown, FileSpreadsheet, Eye, Landmark, Receipt, Wallet } from "lucide-react"
 import { useState, useMemo } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
@@ -123,6 +123,58 @@ export default function MasterInvoicesPage() {
             {isExporting ? "Exportation..." : "Export Excel"}
           </Button>
         </div>
+      </div>
+
+      {/* Summary KPI Row including Total Retenue à la Source */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Card className="border-border/50 shadow-sm">
+          <CardContent className="pt-4 pb-3.5 px-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-primary/10 shrink-0">
+                <Receipt className="h-5 w-5 text-primary" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground font-medium">Total Factures (TTC)</p>
+                <p className="text-xl font-bold text-foreground truncate tabular-nums">
+                  {(data?.summary?.totalAmount || 0).toLocaleString("fr-TN", { minimumFractionDigits: 3 })}{" "}
+                  <span className="text-xs font-normal text-muted-foreground">TND</span>
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-indigo-500/30 bg-indigo-500/[0.02] shadow-sm">
+          <CardContent className="pt-4 pb-3.5 px-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-indigo-500/10 shrink-0">
+                <Landmark className="h-5 w-5 text-indigo-600" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground font-medium">Total Retenue à la Source (À payer)</p>
+                <p className="text-xl font-bold text-indigo-600 truncate tabular-nums">
+                  {(data?.summary?.totalRsAmount || 0).toLocaleString("fr-TN", { minimumFractionDigits: 3 })}{" "}
+                  <span className="text-xs font-normal text-muted-foreground">TND</span>
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-border/50 shadow-sm">
+          <CardContent className="pt-4 pb-3.5 px-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-emerald-500/10 shrink-0">
+                <Wallet className="h-5 w-5 text-emerald-600" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground font-medium">Total Net à Payer</p>
+                <p className="text-xl font-bold text-emerald-600 truncate tabular-nums">
+                  {(data?.summary?.totalNetPayable || 0).toLocaleString("fr-TN", { minimumFractionDigits: 3 })}{" "}
+                  <span className="text-xs font-normal text-muted-foreground">TND</span>
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       <div className="relative max-w-md">

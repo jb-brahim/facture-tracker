@@ -48,10 +48,13 @@ async function main() {
     const changes = [];
     for (const [sid, group] of bySupplier.entries()) {
         const invoices = await Invoice.find({ supplier: sid, status: { $ne: 'rejected' } })
-            .select('amount')
+            .select('amount rsAmount')
             .lean();
         let remainingToCover = round3(
-            invoices.reduce((sum, inv) => sum + (Number(inv.amount) || 0), 0)
+            invoices.reduce(
+                (sum, inv) => sum + Math.max(0, round3((Number(inv.amount) || 0) - (Number(inv.rsAmount) || 0))),
+                0
+            )
         );
 
         const scheduled = group.payments.filter((p) => isTraiteScheduled(p));

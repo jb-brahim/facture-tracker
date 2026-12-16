@@ -36,6 +36,7 @@ import {
   X,
   Clock,
   ChevronRight,
+  Landmark,
 } from "lucide-react"
 import { toast } from "react-hot-toast"
 import * as XLSX from "xlsx"
@@ -59,6 +60,7 @@ export default function GrandLivrePage() {
   const [exportDateFrom, setExportDateFrom] = useState("")
   const [exportDateTo, setExportDateTo] = useState("")
   const [scheduledDialogOpen, setScheduledDialogOpen] = useState(false)
+  const [rsDialogOpen, setRsDialogOpen] = useState(false)
 
   // Fetch only the ledger — supplier info already in URL params
   const { data: ledger, isLoading } = useSupplierLedger(supplierId)
@@ -113,6 +115,14 @@ export default function GrandLivrePage() {
 
   // ─── Totals ──────────────────────────────────────────────────────────────
   const totalDebit = filteredWithBalance.reduce((s, e) => s + e.debit, 0)
+  const totalPaymentsDebit = filteredWithBalance
+    .filter((e) => e.entryType === "payment")
+    .reduce((s, e) => s + e.debit, 0)
+  const rsEntries = useMemo(
+    () => filteredWithBalance.filter((e) => e.entryType === "rs"),
+    [filteredWithBalance]
+  )
+  const totalRS = rsEntries.reduce((s, e) => s + e.debit, 0)
   const totalCredit = filteredWithBalance.reduce((s, e) => s + e.credit, 0)
   const finalBalance = filteredWithBalance.length > 0 ? filteredWithBalance[filteredWithBalance.length - 1].balance : 0
 
@@ -307,6 +317,7 @@ export default function GrandLivrePage() {
     CHQ: "bg-emerald-500/10 text-emerald-700 border-emerald-500/30",
     TRT: "bg-blue-500/10 text-blue-700 border-blue-500/30",
     VIR: "bg-purple-500/10 text-purple-700 border-purple-500/30",
+    RS: "bg-indigo-500/10 text-indigo-700 border-indigo-500/30",
     FAC: "bg-orange-500/10 text-orange-700 border-orange-500/30",
   }
 
@@ -385,55 +396,90 @@ export default function GrandLivrePage() {
       </div>
 
       {/* ── KPI Cards ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <Card className="border-border/50 shadow-sm">
-          <CardContent className="pt-5 pb-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-emerald-500/10 shrink-0">
-                <TrendingUp className="h-5 w-5 text-emerald-600" />
+          <CardContent className="pt-4 pb-3.5 px-4">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-emerald-500/10 shrink-0">
+                <TrendingUp className="h-4 w-4 text-emerald-600" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs text-muted-foreground font-medium truncate">{t("payments.debit")}</p>
-                <p className="text-lg font-bold text-emerald-600 truncate">
-                  {fmt(totalDebit)}{" "}
-                  <span className="text-xs font-normal text-muted-foreground">TND</span>
+                <p className="text-[11px] text-muted-foreground font-medium truncate">{t("payments.debit")}</p>
+                <p className="text-base font-bold text-emerald-600 truncate tabular-nums">
+                  {fmt(totalPaymentsDebit)}{" "}
+                  <span className="text-[10px] font-normal text-muted-foreground">TND</span>
                 </p>
               </div>
             </div>
           </CardContent>
         </Card>
+
+        <Card
+          onClick={() => rsEntries.length > 0 && setRsDialogOpen(true)}
+          className={`border-indigo-500/30 bg-indigo-500/[0.02] shadow-sm transition-all ${
+            rsEntries.length > 0
+              ? "cursor-pointer hover:border-indigo-500/60 hover:bg-indigo-500/[0.05] hover:shadow-md group"
+              : ""
+          }`}
+          title={rsEntries.length > 0 ? "Click to view Retenue à la Source breakdown" : undefined}
+        >
+          <CardContent className="pt-4 pb-3.5 px-4">
+            <div className="flex items-center justify-between gap-1.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="p-2 rounded-xl bg-indigo-500/10 shrink-0">
+                  <Landmark className="h-4 w-4 text-indigo-600" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[11px] text-muted-foreground font-medium truncate">
+                    Retenue à la Source ({rsEntries.length})
+                  </p>
+                  <p className="text-base font-bold text-indigo-600 truncate tabular-nums">
+                    {fmt(totalRS)}{" "}
+                    <span className="text-[10px] font-normal text-muted-foreground">TND</span>
+                  </p>
+                </div>
+              </div>
+              {rsEntries.length > 0 && (
+                <ChevronRight className="h-4 w-4 text-indigo-600/70 shrink-0 transition-transform group-hover:translate-x-0.5" />
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
         <Card className="border-border/50 shadow-sm">
-          <CardContent className="pt-5 pb-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-orange-500/10 shrink-0">
-                <TrendingDown className="h-5 w-5 text-orange-600" />
+          <CardContent className="pt-4 pb-3.5 px-4">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-orange-500/10 shrink-0">
+                <TrendingDown className="h-4 w-4 text-orange-600" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs text-muted-foreground font-medium truncate">{t("payments.credit")}</p>
-                <p className="text-lg font-bold text-orange-600 truncate">
+                <p className="text-[11px] text-muted-foreground font-medium truncate">{t("payments.credit")}</p>
+                <p className="text-base font-bold text-orange-600 truncate tabular-nums">
                   {fmt(totalCredit)}{" "}
-                  <span className="text-xs font-normal text-muted-foreground">TND</span>
+                  <span className="text-[10px] font-normal text-muted-foreground">TND</span>
                 </p>
               </div>
             </div>
           </CardContent>
         </Card>
+
         <Card className={`border-border/50 shadow-sm ${finalBalance < 0 ? "border-destructive/30" : ""}`}>
-          <CardContent className="pt-5 pb-4">
-            <div className="flex items-center gap-3">
-              <div className={`p-2.5 rounded-xl shrink-0 ${finalBalance >= 0 ? "bg-primary/10" : "bg-destructive/10"}`}>
-                <BookOpen className={`h-5 w-5 ${finalBalance >= 0 ? "text-primary" : "text-destructive"}`} />
+          <CardContent className="pt-4 pb-3.5 px-4">
+            <div className="flex items-center gap-2.5">
+              <div className={`p-2 rounded-xl shrink-0 ${finalBalance >= 0 ? "bg-primary/10" : "bg-destructive/10"}`}>
+                <BookOpen className={`h-4 w-4 ${finalBalance >= 0 ? "text-primary" : "text-destructive"}`} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs text-muted-foreground font-medium truncate">{t("payments.balance")}</p>
-                <p className={`text-lg font-bold truncate ${finalBalance >= 0 ? "text-primary" : "text-destructive"}`}>
+                <p className="text-[11px] text-muted-foreground font-medium truncate">{t("payments.balance")}</p>
+                <p className={`text-base font-bold truncate tabular-nums ${finalBalance >= 0 ? "text-primary" : "text-destructive"}`}>
                   {fmt(finalBalance)}{" "}
-                  <span className="text-xs font-normal text-muted-foreground">TND</span>
+                  <span className="text-[10px] font-normal text-muted-foreground">TND</span>
                 </p>
               </div>
             </div>
           </CardContent>
         </Card>
+
         <Card
           onClick={() => scheduledTraites.length > 0 && setScheduledDialogOpen(true)}
           className={`border-amber-500/30 bg-amber-500/[0.02] shadow-sm transition-all ${
@@ -443,19 +489,19 @@ export default function GrandLivrePage() {
           }`}
           title={scheduledTraites.length > 0 ? "Click to view scheduled traites" : undefined}
         >
-          <CardContent className="pt-5 pb-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="p-2.5 rounded-xl bg-amber-500/10 shrink-0">
-                  <Clock className="h-5 w-5 text-amber-600" />
+          <CardContent className="pt-4 pb-3.5 px-4">
+            <div className="flex items-center justify-between gap-1.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="p-2 rounded-xl bg-amber-500/10 shrink-0">
+                  <Clock className="h-4 w-4 text-amber-600" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground font-medium truncate">
+                  <p className="text-[11px] text-muted-foreground font-medium truncate">
                     {t("payments.scheduledTraites")} ({scheduledTraites.length})
                   </p>
-                  <p className="text-lg font-bold text-amber-600 truncate">
+                  <p className="text-base font-bold text-amber-600 truncate tabular-nums">
                     {fmt(totalScheduledAmount)}{" "}
-                    <span className="text-xs font-normal text-muted-foreground">TND</span>
+                    <span className="text-[10px] font-normal text-muted-foreground">TND</span>
                   </p>
                 </div>
               </div>
@@ -466,6 +512,106 @@ export default function GrandLivrePage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* ── Retenue à la Source Breakdown Modal (opens on KPI card click) ── */}
+      <Dialog open={rsDialogOpen} onOpenChange={setRsDialogOpen}>
+        <DialogContent className="sm:max-w-[600px] p-0 gap-0 overflow-hidden rounded-2xl border-border/60 shadow-2xl">
+          <DialogHeader className="px-6 pt-5 pb-4 border-b border-border/50 bg-indigo-500/[0.04]">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-600">
+                <Landmark className="h-5 w-5" />
+              </div>
+              <div className="text-left min-w-0">
+                <DialogTitle className="text-base font-semibold tracking-tight">
+                  Retenue à la Source ({rsEntries.length})
+                </DialogTitle>
+                <DialogDescription className="text-xs mt-0.5 truncate">
+                  {supplierName} — Withheld on our side (payable to Recette des Finances)
+                </DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+
+          <div className="px-6 py-5 space-y-4 max-h-[70vh] overflow-y-auto">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="p-3 rounded-xl bg-indigo-500/[0.06] border border-indigo-500/20">
+                <p className="text-[11px] font-medium text-muted-foreground">Total Retenue à la Source</p>
+                <p className="text-base font-bold text-indigo-600 tabular-nums mt-0.5">
+                  {fmt(totalRS)} <span className="text-xs font-normal text-muted-foreground">TND</span>
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-muted/40 border border-border/60">
+                <p className="text-[11px] font-medium text-muted-foreground">Total Débit (Paiements + RS)</p>
+                <p className="text-base font-bold text-foreground tabular-nums mt-0.5">
+                  {fmt(totalDebit)} <span className="text-xs font-normal text-muted-foreground">TND</span>
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-border/60 overflow-hidden">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/40 hover:bg-muted/40">
+                    <TableHead className="text-xs font-semibold">Date</TableHead>
+                    <TableHead className="text-xs font-semibold">Facture</TableHead>
+                    <TableHead className="text-xs font-semibold text-center">Taux</TableHead>
+                    <TableHead className="text-xs font-semibold text-right">Montant RS</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rsEntries.map((entry) => (
+                    <TableRow key={entry._id} className="hover:bg-muted/20">
+                      <TableCell className="py-2.5 text-xs font-mono text-muted-foreground">
+                        {entry.date ? format(new Date(entry.date), "dd/MM/yyyy") : "—"}
+                      </TableCell>
+                      <TableCell className="py-2.5 text-xs font-semibold font-mono">
+                        {entry.reference}
+                      </TableCell>
+                      <TableCell className="py-2.5 text-center">
+                        <Badge
+                          variant="outline"
+                          className="text-[10px] font-bold bg-indigo-500/10 text-indigo-700 border-indigo-500/30"
+                        >
+                          {entry.rsRate ?? 1}%
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="py-2.5 text-right">
+                        <span className="text-xs font-bold text-indigo-600 tabular-nums">
+                          {fmt(entry.debit)}
+                        </span>
+                        <span className="text-[10px] text-muted-foreground ml-1">TND</span>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between px-6 py-3.5 border-t border-border/50 bg-muted/15">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setTypeFilter("RS")
+                setRsDialogOpen(false)
+              }}
+              className="text-xs text-indigo-600 hover:text-indigo-700 hover:bg-indigo-500/10 rounded-xl"
+            >
+              Filter ledger by RS
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setRsDialogOpen(false)}
+              className="h-9 px-4 rounded-xl text-xs font-medium"
+            >
+              Close
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* ── Scheduled Traites Modal (opens on KPI card click) ── */}
       <Dialog open={scheduledDialogOpen} onOpenChange={setScheduledDialogOpen}>
@@ -601,6 +747,7 @@ export default function GrandLivrePage() {
                 { key: "CHQ", label: "Chèques" },
                 { key: "TRT", label: "Traites" },
                 { key: "VIR", label: "Virements" },
+                { key: "RS", label: "RS" },
                 { key: "FAC", label: "Factures" },
               ].map(({ key, label }) => (
                 <button
@@ -701,6 +848,8 @@ export default function GrandLivrePage() {
                       className={`hover:bg-accent/20 transition-colors ${
                         entry.entryType === "payment"
                           ? "bg-emerald-50/30 dark:bg-emerald-950/10"
+                          : entry.entryType === "rs"
+                          ? "bg-indigo-50/40 dark:bg-indigo-950/15"
                           : ""
                       }`}
                     >
@@ -715,10 +864,16 @@ export default function GrandLivrePage() {
                           {entry.type}
                         </Badge>
                       </TableCell>
-                      <TableCell className="font-medium text-sm">{entry.label}</TableCell>
+                      <TableCell className={`text-sm ${entry.entryType === "rs" ? "text-indigo-900 dark:text-indigo-200 font-medium" : "font-medium"}`}>
+                        {entry.label}
+                      </TableCell>
                       <TableCell className="text-right">
                         {entry.debit > 0 ? (
-                          <span className="font-bold text-emerald-600 text-sm tabular-nums">
+                          <span
+                            className={`font-bold text-sm tabular-nums ${
+                              entry.entryType === "rs" ? "text-indigo-600" : "text-emerald-600"
+                            }`}
+                          >
                             {fmt(entry.debit)}
                           </span>
                         ) : (
@@ -751,6 +906,13 @@ export default function GrandLivrePage() {
                   <tr className="border-t-2 border-border bg-accent/50 font-bold">
                     <td className="pl-4 py-3 text-sm" colSpan={3}>
                       Total du tiers — {supplierName}
+                      {totalRS > 0 && (
+                        <span className="block text-[11px] font-normal text-muted-foreground mt-0.5">
+                          Paiements: <span className="font-semibold text-emerald-700">{fmt(totalPaymentsDebit)} TND</span>
+                          {" · "}
+                          Retenue à la Source (à payer): <span className="font-semibold text-indigo-600">{fmt(totalRS)} TND</span>
+                        </span>
+                      )}
                     </td>
                     <td className="text-right py-3 text-emerald-700 text-sm tabular-nums">
                       {fmt(totalDebit)}

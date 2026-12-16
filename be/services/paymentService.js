@@ -64,7 +64,7 @@ const recalculateSupplierPayments = async (supplierId, { notify = true } = {}) =
         Invoice.find({
             supplier: supplierId,
             status: { $ne: 'rejected' }
-        }).select('amount').lean()
+        }).select('amount rsAmount').lean()
     ]);
 
     if (!payments.length) return;
@@ -87,8 +87,12 @@ const recalculateSupplierPayments = async (supplierId, { notify = true } = {}) =
         return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
     });
 
+    // Payments cover the supplier's Net Payable (TTC - RS), since RS is withheld and paid by us to the state
     let remainingToCover = round3(
-        invoices.reduce((sum, inv) => sum + (Number(inv.amount) || 0), 0)
+        invoices.reduce(
+            (sum, inv) => sum + Math.max(0, round3((Number(inv.amount) || 0) - (Number(inv.rsAmount) || 0))),
+            0
+        )
     );
 
     let supplierDoc = null;
@@ -422,28 +426,63 @@ const getSupplierLedger = async (supplierId) => {
         }
     }
 
-    // Map invoices as CREDIT entries (reduces prepaid balance)
-    const invoiceEntries = invoices.map(i => ({
-        _id: i._id,
-        date: i.invoiceDate,
-        type: 'FAC',
-        label: `Facture ${i.supplierReference}`,
-        reference: i.supplierReference,
-        debit: 0,
-        credit: i.amount, // Invoice reduces our balance
-        status: i.status,
-        isScheduled: false,
-        entryType: 'invoice'
-    }));
+    // Map invoices as CREDIT entries (full TTC amount) + separate RS (Retenue à la Source) DEBIT entries
+    const invoiceAndRsEntries = [];
+    for (const i of invoices) {
+        const invAmount = round3(i.amount);
+        const rsAmt = round3(i.rsAmount || 0);
+        const rsRate = Number(i.rsRate) || 0;
 
-    // Merge matured entries and sort by effective date ascending
-    const allMaturedEntries = [...maturedPaymentEntries, ...invoiceEntries].sort(
-        (a, b) => new Date(a.date) - new Date(b.date)
-    );
+        invoiceAndRsEntries.push({
+            _id: i._id,
+            date: i.invoiceDate,
+            type: 'FAC',
+            label: `Facture ${i.supplierReference}`,
+            reference: i.supplierReference,
+            debit: 0,
+            credit: invAmount, // Full invoice TTC stays untouched
+            status: i.status,
+            isScheduled: false,
+            entryType: 'invoice',
+            _sortGroup: 1,
+            _sortRef: String(i.supplierReference || i._id)
+        });
+
+        if (rsAmt > 0) {
+            invoiceAndRsEntries.push({
+                _id: `${i._id}-rs`,
+                date: i.invoiceDate,
+                type: 'RS',
+                label: `Retenue à la source (${rsRate}%) — Facture ${i.supplierReference}`,
+                reference: i.supplierReference,
+                rsRate,
+                debit: rsAmt, // Withheld by us (to pay to tax authority) — reduces balance owed to supplier
+                credit: 0,
+                status: i.status,
+                isScheduled: false,
+                entryType: 'rs',
+                _sortGroup: 2,
+                _sortRef: String(i.supplierReference || i._id)
+            });
+        }
+    }
+
+    // Merge matured entries and sort by date ascending; on same date keep FAC followed immediately by its RS
+    const allMaturedEntries = [
+        ...maturedPaymentEntries.map(e => ({ ...e, _sortGroup: 0, _sortRef: String(e.reference || e._id) })),
+        ...invoiceAndRsEntries
+    ].sort((a, b) => {
+        const dateDiff = new Date(a.date) - new Date(b.date);
+        if (dateDiff !== 0) return dateDiff;
+        if (a._sortGroup === 0 && b._sortGroup !== 0) return -1;
+        if (b._sortGroup === 0 && a._sortGroup !== 0) return 1;
+        if (a._sortRef !== b._sortRef) return a._sortRef.localeCompare(b._sortRef);
+        return a._sortGroup - b._sortGroup;
+    });
 
     // Calculate running balance across matured entries only
     let runningBalance = 0;
-    const ledger = allMaturedEntries.map(entry => {
+    const ledger = allMaturedEntries.map(({ _sortGroup, _sortRef, ...entry }) => {
         runningBalance = round3(runningBalance + entry.debit - entry.credit);
         return { ...entry, balance: runningBalance };
     });

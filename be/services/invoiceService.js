@@ -256,15 +256,37 @@ const getInvoices = async (queryParams) => {
     const page = parseInt(queryParams.page, 10) || 1;
     const limit = parseInt(queryParams.limit, 10) || 10; // Default limit 10
     const startIndex = (page - 1) * limit;
-    const endIndex = page * limit;
     const total = await Invoice.countDocuments(finalQuery);
+
+    // Global totals across all matching invoices (for RS & amount KPIs)
+    const [agg] = await Invoice.aggregate([
+        { $match: finalQuery },
+        {
+            $group: {
+                _id: null,
+                totalAmount: { $sum: { $ifNull: ['$amount', 0] } },
+                totalRsAmount: { $sum: { $ifNull: ['$rsAmount', 0] } },
+                totalNetPayable: { $sum: { $ifNull: ['$netPayable', 0] } }
+            }
+        }
+    ]);
 
     query = query.skip(startIndex).limit(limit);
 
     // Executing query
     const results = await query;
 
-    return { results, total, page, limit };
+    return {
+        results,
+        total,
+        page,
+        limit,
+        summary: {
+            totalAmount: Math.round((agg?.totalAmount || 0) * 1000) / 1000,
+            totalRsAmount: Math.round((agg?.totalRsAmount || 0) * 1000) / 1000,
+            totalNetPayable: Math.round((agg?.totalNetPayable || 0) * 1000) / 1000
+        }
+    };
 };
 
 module.exports = {

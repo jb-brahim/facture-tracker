@@ -89,9 +89,10 @@ export interface LedgerEntry {
   date: string
   issueDate?: string
   dueDate?: string | null
-  type: "CHQ" | "TRT" | "VIR" | "FAC"
+  type: "CHQ" | "TRT" | "VIR" | "RS" | "FAC"
   label: string
   reference: string
+  rsRate?: number
   debit: number
   scheduledAmount?: number
   credit: number
@@ -99,5 +100,5 @@ export interface LedgerEntry {
   status: string
   isScheduled?: boolean
   remainingAmount?: number
-  entryType: "payment" | "invoice"
+  entryType: "payment" | "invoice" | "rs"
 }
