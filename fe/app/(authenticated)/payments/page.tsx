@@ -118,7 +118,13 @@ export default function PaymentsPage() {
             </div>
           </CardContent>
         </Card>
-        <Card className="border-amber-500/30 bg-amber-500/[0.02] shadow-sm">
+        <Card
+          onClick={() => setStatusFilter(statusFilter === "scheduled" ? "all" : "scheduled")}
+          className={`border-amber-500/30 bg-amber-500/[0.02] shadow-sm cursor-pointer transition-all hover:border-amber-500/60 hover:bg-amber-500/[0.05] hover:shadow-md ${
+            statusFilter === "scheduled" ? "ring-2 ring-amber-500/30" : ""
+          }`}
+          title="Click to filter scheduled traites"
+        >
           <CardContent className="pt-5 pb-4">
             <div className="flex items-center gap-3">
               <div className="p-2.5 rounded-xl bg-amber-500/10 shrink-0">

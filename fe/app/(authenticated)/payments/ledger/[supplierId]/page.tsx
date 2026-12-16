@@ -4,7 +4,14 @@ import { useState, useMemo } from "react"
 import { useParams, useSearchParams } from "next/navigation"
 import { useSupplierLedger, type LedgerEntry } from "@/hooks/use-payments"
 import { useTranslation } from "react-i18next"
-import { format, parseISO, startOfDay, endOfDay } from "date-fns"
+import { format, parseISO, startOfDay, endOfDay, differenceInCalendarDays } from "date-fns"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import {
   Table,
   TableBody,
@@ -28,6 +35,7 @@ import {
   ArrowLeft,
   X,
   Clock,
+  ChevronRight,
 } from "lucide-react"
 import { toast } from "react-hot-toast"
 import * as XLSX from "xlsx"
@@ -50,6 +58,7 @@ export default function GrandLivrePage() {
   const [dateTo, setDateTo] = useState("")
   const [exportDateFrom, setExportDateFrom] = useState("")
   const [exportDateTo, setExportDateTo] = useState("")
+  const [scheduledDialogOpen, setScheduledDialogOpen] = useState(false)
 
   // Fetch only the ledger — supplier info already in URL params
   const { data: ledger, isLoading } = useSupplierLedger(supplierId)
@@ -425,80 +434,150 @@ export default function GrandLivrePage() {
             </div>
           </CardContent>
         </Card>
-        <Card className="border-amber-500/30 bg-amber-500/[0.02] shadow-sm">
+        <Card
+          onClick={() => scheduledTraites.length > 0 && setScheduledDialogOpen(true)}
+          className={`border-amber-500/30 bg-amber-500/[0.02] shadow-sm transition-all ${
+            scheduledTraites.length > 0
+              ? "cursor-pointer hover:border-amber-500/60 hover:bg-amber-500/[0.05] hover:shadow-md group"
+              : ""
+          }`}
+          title={scheduledTraites.length > 0 ? "Click to view scheduled traites" : undefined}
+        >
           <CardContent className="pt-5 pb-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-amber-500/10 shrink-0">
-                <Clock className="h-5 w-5 text-amber-600" />
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="p-2.5 rounded-xl bg-amber-500/10 shrink-0">
+                  <Clock className="h-5 w-5 text-amber-600" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs text-muted-foreground font-medium truncate">
+                    {t("payments.scheduledTraites")} ({scheduledTraites.length})
+                  </p>
+                  <p className="text-lg font-bold text-amber-600 truncate">
+                    {fmt(totalScheduledAmount)}{" "}
+                    <span className="text-xs font-normal text-muted-foreground">TND</span>
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <p className="text-xs text-muted-foreground font-medium truncate">
-                  {t("payments.scheduledTraites")} ({scheduledTraites.length})
-                </p>
-                <p className="text-lg font-bold text-amber-600 truncate">
-                  {fmt(totalScheduledAmount)}{" "}
-                  <span className="text-xs font-normal text-muted-foreground">TND</span>
-                </p>
-              </div>
+              {scheduledTraites.length > 0 && (
+                <ChevronRight className="h-4 w-4 text-amber-600/70 shrink-0 transition-transform group-hover:translate-x-0.5" />
+              )}
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* ── Separate Scheduled Traites Section (until dueDate arrives) ── */}
-      {scheduledTraites.length > 0 && (
-        <Card className="border-amber-500/30 bg-amber-500/[0.03] shadow-sm">
-          <CardHeader className="pb-2 pt-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-amber-600" />
-                <h2 className="text-sm font-semibold text-amber-800 dark:text-amber-300">
-                  {t("payments.scheduledTraites")} ({scheduledTraites.length})
-                </h2>
+      {/* ── Scheduled Traites Modal (opens on KPI card click) ── */}
+      <Dialog open={scheduledDialogOpen} onOpenChange={setScheduledDialogOpen}>
+        <DialogContent className="sm:max-w-[600px] p-0 gap-0 overflow-hidden rounded-2xl border-border/60 shadow-2xl">
+          <DialogHeader className="px-6 pt-5 pb-4 border-b border-border/50 bg-amber-500/[0.04]">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600">
+                <Clock className="h-5 w-5" />
               </div>
-              <p className="text-xs text-muted-foreground">
-                Excluded from Running Balance until their due date arrives
-              </p>
+              <div className="text-left min-w-0">
+                <DialogTitle className="text-base font-semibold tracking-tight">
+                  {t("payments.scheduledTraites")} ({scheduledTraites.length})
+                </DialogTitle>
+                <DialogDescription className="text-xs mt-0.5 truncate">
+                  {supplierName} — Excluded from Running Balance until due date
+                </DialogDescription>
+              </div>
             </div>
-          </CardHeader>
-          <CardContent className="pt-1 pb-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
-              {scheduledTraites.map((tr) => (
-                <div
-                  key={tr._id}
-                  className="flex items-center justify-between gap-3 p-3 rounded-xl bg-background border border-amber-500/20"
+          </DialogHeader>
+
+          <div className="px-6 py-5 space-y-4 max-h-[70vh] overflow-y-auto">
+            {/* Summary strip */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="p-3 rounded-xl bg-amber-500/[0.06] border border-amber-500/20">
+                <p className="text-[11px] font-medium text-muted-foreground">Total Scheduled</p>
+                <p className="text-base font-bold text-amber-600 tabular-nums mt-0.5">
+                  {fmt(totalScheduledAmount)} <span className="text-xs font-normal text-muted-foreground">TND</span>
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-muted/40 border border-border/60">
+                <p className="text-[11px] font-medium text-muted-foreground">Projected Balance (after due dates)</p>
+                <p
+                  className={`text-base font-bold tabular-nums mt-0.5 ${
+                    finalBalance + totalScheduledAmount >= 0 ? "text-primary" : "text-destructive"
+                  }`}
                 >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <Badge variant="outline" className="text-[10px] font-bold px-1.5 py-0 bg-amber-500/10 text-amber-700 border-amber-500/30">
-                        TRT
-                      </Badge>
-                      <span className="text-xs font-semibold truncate">{tr.label}</span>
-                    </div>
-                    <p className="text-[11px] text-muted-foreground mt-1">
-                      Échéance:{" "}
-                      <span className="font-mono font-semibold text-amber-700 dark:text-amber-400">
-                        {tr.dueDate ? format(new Date(tr.dueDate), "dd/MM/yyyy") : "—"}
-                      </span>
-                      {tr.issueDate && (
-                        <span className="ml-2 opacity-75">
-                          (Émis: {format(new Date(tr.issueDate), "dd/MM/yyyy")})
-                        </span>
-                      )}
-                    </p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <p className="text-sm font-bold text-amber-600 tabular-nums">
-                      {fmt(tr.scheduledAmount ?? tr.remainingAmount ?? 0)}
-                    </p>
-                    <span className="text-[10px] text-muted-foreground">TND</span>
-                  </div>
-                </div>
-              ))}
+                  {fmt(finalBalance + totalScheduledAmount)}{" "}
+                  <span className="text-xs font-normal text-muted-foreground">TND</span>
+                </p>
+              </div>
             </div>
-          </CardContent>
-        </Card>
-      )}
+
+            {/* Clean Table */}
+            <div className="rounded-xl border border-border/60 overflow-hidden">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/40 hover:bg-muted/40">
+                    <TableHead className="text-xs font-semibold">Traite / Bank</TableHead>
+                    <TableHead className="text-xs font-semibold">Issue Date</TableHead>
+                    <TableHead className="text-xs font-semibold">Due Date</TableHead>
+                    <TableHead className="text-xs font-semibold text-right">Amount</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {scheduledTraites.map((tr) => {
+                    const daysLeft = tr.dueDate
+                      ? differenceInCalendarDays(startOfDay(new Date(tr.dueDate)), startOfDay(new Date()))
+                      : null
+                    return (
+                      <TableRow key={tr._id} className="hover:bg-muted/20">
+                        <TableCell className="py-2.5">
+                          <div className="flex items-center gap-2">
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] font-bold px-1.5 py-0 bg-amber-500/10 text-amber-700 border-amber-500/30 shrink-0"
+                            >
+                              TRT
+                            </Badge>
+                            <span className="text-xs font-semibold">{tr.label}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="py-2.5 text-xs font-mono text-muted-foreground">
+                          {tr.issueDate ? format(new Date(tr.issueDate), "dd/MM/yyyy") : "—"}
+                        </TableCell>
+                        <TableCell className="py-2.5">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-xs font-mono font-semibold text-amber-700 dark:text-amber-400">
+                              {tr.dueDate ? format(new Date(tr.dueDate), "dd/MM/yyyy") : "—"}
+                            </span>
+                            {daysLeft !== null && daysLeft > 0 && (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-amber-500/10 text-amber-700 font-medium">
+                                +{daysLeft}d
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="py-2.5 text-right">
+                          <span className="text-xs font-bold text-amber-600 tabular-nums">
+                            {fmt(tr.scheduledAmount ?? tr.remainingAmount ?? 0)}
+                          </span>
+                          <span className="text-[10px] text-muted-foreground ml-1">TND</span>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end px-6 py-3.5 border-t border-border/50 bg-muted/15">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setScheduledDialogOpen(false)}
+              className="h-9 px-4 rounded-xl text-xs font-medium"
+            >
+              Close
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* ── Filters ── */}
       <Card className="border-border/50 shadow-sm">
