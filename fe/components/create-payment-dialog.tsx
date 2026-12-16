@@ -18,7 +18,8 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toast } from "react-hot-toast"
-import { CreditCard, Plus, Loader2, Building2, Send, Trash2, User, Landmark, FileText, ChevronDown } from "lucide-react"
+import { CreditCard, Plus, Loader2, Send, Trash2, User, Landmark, FileText } from "lucide-react"
+import { SupplierCombobox } from "@/components/supplier-combobox"
 import api from "@/lib/api"
 import { useSuppliers } from "@/hooks/use-invoices"
 
@@ -341,22 +342,12 @@ export function CreatePaymentDialog({ onSuccess, trigger }: CreatePaymentDialogP
               <Label htmlFor="supplier" className="text-xs font-semibold text-foreground/80">
                 {t("payments.supplier")}
               </Label>
-              <div className="relative group">
-                <Building2 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                <select
-                  id="supplier"
-                  {...register("supplier")}
-                  className="w-full appearance-none pl-9 pr-9 h-10 rounded-xl border border-border/60 bg-background text-sm focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none transition-all cursor-pointer"
-                >
-                  <option value="">None / No Supplier (Optional)</option>
-                  {suppliers?.map((s: any) => (
-                    <option key={s._id} value={s._id}>
-                      {s.name} — {s.matriculeFiscale}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              </div>
+              <SupplierCombobox
+                id="supplier"
+                suppliers={suppliers}
+                value={watch("supplier") || ""}
+                onChange={(val) => setValue("supplier", val, { shouldValidate: true, shouldDirty: true })}
+              />
               {errors.supplier && <p className="text-xs text-destructive">{errors.supplier.message}</p>}
             </div>
 
