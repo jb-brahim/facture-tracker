@@ -71,14 +71,16 @@ export default function PaymentsPage() {
     .reduce((sum: number, p: any) => sum + (p.remainingAmount || 0), 0)
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0 max-w-full">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="space-y-2">
-          <h1 className="text-4xl font-bold tracking-tight text-balance">{t("payments.title")}</h1>
-          <p className="text-base text-muted-foreground text-pretty">{t("payments.subtitle")}</p>
+        <div className="space-y-1 min-w-0">
+          <h1 className="text-3xl font-bold tracking-tight text-balance">{t("payments.title")}</h1>
+          <p className="text-sm text-muted-foreground text-pretty">{t("payments.subtitle")}</p>
         </div>
-        <CreatePaymentDialog />
+        <div className="shrink-0">
+          <CreatePaymentDialog />
+        </div>
       </div>
 
       {/* Stats row */}
@@ -178,18 +180,18 @@ export default function PaymentsPage() {
               <p className="text-sm text-muted-foreground">{t("payments.noPaymentsDesc")}</p>
             </div>
           ) : (
-            <div className="rounded-xl border border-border/50 overflow-hidden">
-              <Table>
+            <div className="rounded-xl border border-border/50 overflow-x-auto">
+              <Table className="w-full">
                 <TableHeader>
                   <TableRow className="bg-accent/30 hover:bg-accent/40">
-                    <TableHead className="font-semibold">{t("payments.type")}</TableHead>
-                    <TableHead className="font-semibold">{t("payments.supplier")}</TableHead>
-                    <TableHead className="font-semibold">{t("payments.reference")}</TableHead>
-                    <TableHead className="font-semibold">{t("payments.date")}</TableHead>
-                    <TableHead className="font-semibold text-right">{t("payments.amount")}</TableHead>
-                    <TableHead className="font-semibold text-right">{t("payments.remaining")}</TableHead>
-                    <TableHead className="font-semibold">{t("payments.status")}</TableHead>
-                    <TableHead className="font-semibold text-right">{t("payments.actions")}</TableHead>
+                    <TableHead className="font-semibold text-xs px-2.5">{t("payments.type")}</TableHead>
+                    <TableHead className="font-semibold text-xs px-2.5">{t("payments.supplier")}</TableHead>
+                    <TableHead className="font-semibold text-xs px-2.5">{t("payments.reference")}</TableHead>
+                    <TableHead className="font-semibold text-xs px-2.5">{t("payments.date")}</TableHead>
+                    <TableHead className="font-semibold text-xs px-2.5 text-right">{t("payments.amount")}</TableHead>
+                    <TableHead className="font-semibold text-xs px-2.5 text-right">{t("payments.remaining")}</TableHead>
+                    <TableHead className="font-semibold text-xs px-2.5">{t("payments.status")}</TableHead>
+                    <TableHead className="font-semibold text-xs px-2.5 text-right">{t("payments.actions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -200,10 +202,10 @@ export default function PaymentsPage() {
                     return (
                       <TableRow key={payment._id} className="hover:bg-accent/20 transition-colors">
                         {/* Type */}
-                        <TableCell>
+                        <TableCell className="px-2.5 py-2.5">
                           <Badge
                             variant="outline"
-                            className={`font-bold text-xs ${
+                            className={`font-bold text-[11px] whitespace-nowrap ${
                               payment.type === "cheque"
                                 ? "bg-emerald-500/10 text-emerald-700 border-emerald-500/30"
                                 : payment.type === "traite"
@@ -222,16 +224,19 @@ export default function PaymentsPage() {
                         </TableCell>
 
                         {/* Supplier */}
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <div className="p-1.5 rounded-lg bg-primary/10">
+                        <TableCell className="px-2.5 py-2.5 max-w-[180px]">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className="p-1.5 rounded-lg bg-primary/10 shrink-0 hidden xl:flex">
                               <CreditCard className="h-3 w-3 text-primary" />
                             </div>
-                            <div>
-                              <p className="font-semibold text-sm leading-tight">
+                            <div className="min-w-0">
+                              <p
+                                className="font-semibold text-xs leading-tight truncate"
+                                title={payment.supplier?.name || "—"}
+                              >
                                 {payment.supplier?.name || "—"}
                               </p>
-                              <p className="text-[10px] text-muted-foreground font-mono">
+                              <p className="text-[10px] text-muted-foreground font-mono truncate">
                                 {payment.supplier?.matriculeFiscale}
                               </p>
                             </div>
@@ -239,17 +244,26 @@ export default function PaymentsPage() {
                         </TableCell>
 
                         {/* Reference */}
-                        <TableCell>
-                          <span className="font-mono text-xs bg-accent/50 px-2 py-1 rounded-lg font-bold">
+                        <TableCell className="px-2.5 py-2.5 max-w-[155px]">
+                          <span
+                            className="font-mono text-[11px] bg-accent/50 px-1.5 py-0.5 rounded-md font-bold inline-block max-w-full truncate"
+                            title={payment.reference}
+                          >
                             {payment.reference}
                           </span>
                           {payment.bank && (
-                            <p className="text-[10px] text-muted-foreground mt-0.5">{payment.bank}</p>
+                            <p className="text-[10px] text-muted-foreground mt-0.5 truncate" title={payment.bank}>
+                              {payment.bank}
+                            </p>
                           )}
                           {payment.type === "virement" && payment.transfers && payment.transfers.length > 0 && (
-                            <div className="mt-1 space-y-0.5 text-[10px] text-muted-foreground">
+                            <div className="mt-0.5 space-y-0.5 text-[10px] text-muted-foreground">
                               {payment.transfers.map((tr: any, idx: number) => (
-                                <p key={idx} className="truncate max-w-[200px]" title={`${tr.beneficiaryName || ""} - ${tr.rib || ""}`}>
+                                <p
+                                  key={idx}
+                                  className="truncate max-w-[145px]"
+                                  title={`${tr.beneficiaryName || ""}${tr.rib ? ` (RIB: ${tr.rib})` : ""}${tr.motif ? ` — ${tr.motif}` : ""}`}
+                                >
                                   <span className="font-medium text-foreground">{tr.beneficiaryName || "—"}</span>
                                   {tr.rib ? ` (RIB: ${tr.rib})` : ""}
                                   {tr.motif ? ` — ${tr.motif}` : ""}
@@ -260,7 +274,7 @@ export default function PaymentsPage() {
                         </TableCell>
 
                         {/* Date */}
-                        <TableCell className="text-sm text-muted-foreground">
+                        <TableCell className="px-2.5 py-2.5 text-xs text-muted-foreground whitespace-nowrap">
                           {payment.date ? format(new Date(payment.date), "dd/MM/yyyy") : "—"}
                           {payment.dueDate && (
                             <p className="text-[10px] text-orange-500">
@@ -270,26 +284,34 @@ export default function PaymentsPage() {
                         </TableCell>
 
                         {/* Amount */}
-                        <TableCell className="text-right">
-                          <span className="font-bold text-foreground">
+                        <TableCell className="px-2.5 py-2.5 text-right whitespace-nowrap">
+                          <span className="font-bold text-xs text-foreground">
                             {Number(payment.amount || 0).toLocaleString("fr-TN", { minimumFractionDigits: 3 })}
                           </span>
-                          <span className="text-xs text-muted-foreground ml-1">TND</span>
+                          <span className="text-[10px] text-muted-foreground ml-1">TND</span>
                         </TableCell>
 
                         {/* Remaining with progress bar */}
-                        <TableCell className="text-right">
+                        <TableCell className="px-2.5 py-2.5 text-right whitespace-nowrap">
                           <div className="flex flex-col items-end gap-1">
                             <div className="flex items-center gap-1">
                               {isLow && <AlertTriangle className="h-3 w-3 text-orange-500" />}
-                              <span className={`font-bold text-sm ${isLow ? "text-orange-500" : "text-emerald-600"}`}>
+                              <span
+                                className={`font-bold text-xs ${
+                                  payment.status !== "active"
+                                    ? "text-muted-foreground"
+                                    : isLow
+                                    ? "text-orange-500"
+                                    : "text-emerald-600"
+                                }`}
+                              >
                                 {Number(payment.remainingAmount || 0).toLocaleString("fr-TN", { minimumFractionDigits: 3 })}
                               </span>
                               <span className="text-[10px] text-muted-foreground">TND</span>
                             </div>
                             {/* Progress bar */}
                             {payment.status === "active" && (
-                              <div className="w-20 h-1.5 rounded-full bg-accent overflow-hidden">
+                              <div className="w-16 h-1.5 rounded-full bg-accent overflow-hidden">
                                 <div
                                   className={`h-full rounded-full transition-all ${
                                     pct <= 10 ? "bg-orange-500" : pct <= 30 ? "bg-yellow-500" : "bg-emerald-500"
@@ -302,39 +324,40 @@ export default function PaymentsPage() {
                         </TableCell>
 
                         {/* Status */}
-                        <TableCell>
-                          <Badge variant="outline" className={`text-xs font-semibold ${statusColor[payment.status] || ""}`}>
+                        <TableCell className="px-2.5 py-2.5">
+                          <Badge variant="outline" className={`text-[11px] font-semibold ${statusColor[payment.status] || ""}`}>
                             {t(`payments.${payment.status}` as any)}
                           </Badge>
                         </TableCell>
 
                         {/* Actions */}
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-1">
+                        <TableCell className="px-2.5 py-2.5 text-right whitespace-nowrap">
+                          <div className="flex justify-end items-center gap-0.5">
                             {/* View Ledger — navigate to full page */}
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="rounded-lg hover:bg-primary/10 hover:text-primary h-8 px-2 text-xs"
+                              className="rounded-lg hover:bg-primary/10 hover:text-primary h-7 px-2 text-xs"
+                              title={t("payments.ledger")}
                               onClick={() => {
                                 const name = encodeURIComponent(payment.supplier?.name || "")
                                 const mf = encodeURIComponent(payment.supplier?.matriculeFiscale || "")
                                 router.push(`/payments/ledger/${payment.supplier?._id}?name=${name}&mf=${mf}`)
                               }}
                             >
-                              <BookOpen className="h-3.5 w-3.5 mr-1" />
-                              {t("payments.ledger")}
+                              <BookOpen className="h-3.5 w-3.5 xl:mr-1" />
+                              <span className="hidden xl:inline">{t("payments.ledger")}</span>
                             </Button>
 
                             {/* Update */}
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-8 w-8 text-primary hover:bg-primary/10"
+                              className="h-7 w-7 text-primary hover:bg-primary/10"
                               title={t("payments.updatePayment")}
                               onClick={() => setEditingPayment(payment)}
                             >
-                              <Pencil className="h-4 w-4" />
+                              <Pencil className="h-3.5 w-3.5" />
                             </Button>
 
                             {/* Delete (permanent — always visible) */}
@@ -343,10 +366,10 @@ export default function PaymentsPage() {
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className="h-8 w-8 text-destructive hover:bg-destructive/10"
+                                  className="h-7 w-7 text-destructive hover:bg-destructive/10"
                                   title="Delete permanently"
                                 >
-                                  <Trash2 className="h-4 w-4" />
+                                  <Trash2 className="h-3.5 w-3.5" />
                                 </Button>
                               </AlertDialogTrigger>
                               <AlertDialogContent className="rounded-3xl border-border/50">

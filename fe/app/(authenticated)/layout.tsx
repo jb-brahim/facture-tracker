@@ -53,7 +53,7 @@ export default function AuthenticatedLayout({ children }: { children: React.Reac
   return (
     <SidebarProvider>
       <AppSidebar side={i18n.dir() === "rtl" ? "right" : "left"} />
-      <SidebarInset>
+      <SidebarInset className="min-w-0 overflow-x-hidden">
         <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b border-border/50 bg-background/80 backdrop-blur-xl px-4 shadow-sm">
           <SidebarTrigger className="-ml-1 hover:bg-accent/50 rounded-lg transition-colors" />
           <Button
@@ -90,7 +90,7 @@ export default function AuthenticatedLayout({ children }: { children: React.Reac
             </div>
           </div>
         </header>
-        <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-auto bg-gradient-to-br from-background via-accent/5 to-transparent">
+        <main className="flex-1 min-w-0 p-4 md:p-6 overflow-y-auto overflow-x-hidden bg-gradient-to-br from-background via-accent/5 to-transparent">
           {children}
         </main>
       </SidebarInset>

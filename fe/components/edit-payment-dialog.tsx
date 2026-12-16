@@ -16,7 +16,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toast } from "react-hot-toast"
-import { CreditCard, Loader2, Save, Send, Plus, Trash2, User, Landmark, FileText, Building2 } from "lucide-react"
+import { CreditCard, Loader2, Save, Send, Plus, Trash2, User, Landmark, FileText, Building2, ChevronDown } from "lucide-react"
 import { useUpdatePayment } from "@/hooks/use-payments"
 import { useSuppliers } from "@/hooks/use-invoices"
 import { format } from "date-fns"
@@ -144,290 +144,343 @@ export function EditPaymentDialog({ payment, open, onOpenChange }: EditPaymentDi
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={`sm:max-w-[${paymentType === "virement" ? "620px" : "480px"}] max-h-[90vh] overflow-y-auto rounded-3xl border-border/50 transition-all`}>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <CreditCard className="h-5 w-5 text-primary" />
-            {t("payments.updatePayment")}
-          </DialogTitle>
-          <DialogDescription>{t("payments.updateDescription")}</DialogDescription>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 pt-2">
-          {/* Payment Type Toggle */}
-          <div className="space-y-2">
-            <Label>{t("payments.type")}</Label>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { key: "cheque", label: t("payments.cheque"), icon: CreditCard },
-                { key: "traite", label: t("payments.traite"), icon: CreditCard },
-                { key: "virement", label: t("payments.virement"), icon: Send },
-              ].map(({ key, label, icon: Icon }) => (
-                <label
-                  key={key}
-                  className={`flex flex-col sm:flex-row items-center justify-center gap-1.5 p-3 rounded-xl border-2 cursor-pointer transition-all font-medium text-xs sm:text-sm text-center ${
-                    paymentType === key
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border/50 bg-background/50 hover:border-primary/30 text-muted-foreground"
-                  }`}
-                >
-                  <input type="radio" value={key} {...register("type")} className="sr-only" />
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{label}</span>
-                </label>
-              ))}
+      <DialogContent
+        className={`${
+          paymentType === "virement" ? "sm:max-w-[600px]" : "sm:max-w-[500px]"
+        } p-0 gap-0 overflow-hidden rounded-2xl border-border/60 shadow-2xl`}
+      >
+        <DialogHeader className="px-6 pt-5 pb-4 border-b border-border/50 bg-muted/20">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <CreditCard className="h-5 w-5" />
+            </div>
+            <div className="text-left">
+              <DialogTitle className="text-base font-semibold tracking-tight">
+                {t("payments.updatePayment")}
+              </DialogTitle>
+              <DialogDescription className="text-xs mt-0.5">
+                {t("payments.updateDescription")}
+              </DialogDescription>
             </div>
           </div>
+        </DialogHeader>
 
-          {/* Virement Mode Sub-Toggle (Simple vs Multiple) */}
-          {paymentType === "virement" && (
-            <div className="p-3 rounded-2xl bg-indigo-500/5 border border-indigo-500/20 space-y-3">
-              <div className="flex items-center justify-between">
-                <Label className="text-xs font-semibold text-indigo-900 dark:text-indigo-300">
-                  {t("payments.virementMode")}
-                </Label>
-                <div className="flex gap-2">
-                  {[
-                    { key: "simple", label: t("payments.virementSimple") },
-                    { key: "multiple", label: t("payments.virementMultiple") },
-                  ].map(({ key, label }) => (
-                    <label
-                      key={key}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-all ${
-                        virementType === key
-                          ? "bg-indigo-600 text-white shadow-sm"
-                          : "bg-background/80 text-muted-foreground hover:text-foreground border border-border/50"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        value={key}
-                        {...register("virementType")}
-                        className="sr-only"
-                        onChange={(e) => {
-                          setValue("virementType", e.target.value as "simple" | "multiple")
-                          if (e.target.value === "simple" && fields.length === 0) {
-                            append({ beneficiaryName: "", rib: "", amount: undefined, motif: "" })
-                          }
-                        }}
-                      />
-                      {label}
-                    </label>
-                  ))}
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col">
+          <div className="px-6 py-5 space-y-4 max-h-[70vh] overflow-y-auto">
+            {/* Payment Type Segmented Control */}
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold text-foreground/80">{t("payments.type")}</Label>
+              <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-muted/60 border border-border/50">
+                {[
+                  { key: "cheque", label: t("payments.cheque"), icon: CreditCard },
+                  { key: "traite", label: t("payments.traite"), icon: FileText },
+                  { key: "virement", label: t("payments.virement"), icon: Send },
+                ].map(({ key, label, icon: Icon }) => (
+                  <label
+                    key={key}
+                    className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg cursor-pointer transition-all font-medium text-xs text-center select-none ${
+                      paymentType === key
+                        ? "bg-background text-primary shadow-sm ring-1 ring-primary/20 font-semibold"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <input type="radio" value={key} {...register("type")} className="sr-only" />
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{label}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            {/* Virement Mode Sub-Toggle (Simple vs Multiple) */}
+            {paymentType === "virement" && (
+              <div className="p-3.5 rounded-xl bg-indigo-500/[0.04] border border-indigo-500/20 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="text-xs font-semibold text-indigo-900 dark:text-indigo-300">
+                    {t("payments.virementMode")}
+                  </Label>
+                  <div className="flex gap-1 p-0.5 rounded-lg bg-background/80 border border-border/50">
+                    {[
+                      { key: "simple", label: t("payments.virementSimple") },
+                      { key: "multiple", label: t("payments.virementMultiple") },
+                    ].map(({ key, label }) => (
+                      <label
+                        key={key}
+                        className={`px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer transition-all ${
+                          virementType === key
+                            ? "bg-indigo-600 text-white shadow-sm"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          value={key}
+                          {...register("virementType")}
+                          className="sr-only"
+                          onChange={(e) => {
+                            setValue("virementType", e.target.value as "simple" | "multiple")
+                            if (e.target.value === "simple" && fields.length === 0) {
+                              append({ beneficiaryName: "", rib: "", amount: undefined, motif: "" })
+                            }
+                          }}
+                        />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
                 </div>
+
+                {/* Virement Details Form */}
+                {virementType === "simple" ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs text-foreground/80">{t("payments.beneficiaryName")}</Label>
+                      <div className="relative">
+                        <User className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                        <Input
+                          placeholder="e.g. Société ABC"
+                          className="pl-9 h-9 text-xs rounded-lg bg-background border-border/60"
+                          {...register(`transfers.0.beneficiaryName`)}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label className="text-xs text-foreground/80">{t("payments.rib")}</Label>
+                      <div className="relative">
+                        <Landmark className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                        <Input
+                          placeholder="20 digits RIB"
+                          className="pl-9 h-9 text-xs rounded-lg bg-background border-border/60 font-mono"
+                          {...register(`transfers.0.rib`)}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <Label className="text-xs text-foreground/80">{t("payments.motif")}</Label>
+                      <div className="relative">
+                        <FileText className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                        <Input
+                          placeholder="Reason / Motif for transfer"
+                          className="pl-9 h-9 text-xs rounded-lg bg-background border-border/60"
+                          {...register(`transfers.0.motif`)}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5 pt-1">
+                    <div className="flex justify-between items-center">
+                      <Label className="text-xs font-semibold">{t("payments.transfers")}</Label>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => append({ beneficiaryName: "", rib: "", amount: undefined, motif: "" })}
+                        className="h-7 text-xs rounded-lg border-indigo-500/30 text-indigo-600 hover:bg-indigo-500/10"
+                      >
+                        <Plus className="mr-1 h-3 w-3" />
+                        {t("payments.addTransfer")}
+                      </Button>
+                    </div>
+
+                    {fields.map((field, index) => (
+                      <div
+                        key={field.id}
+                        className="p-3 rounded-xl bg-background border border-border/60 space-y-2"
+                      >
+                        <div className="flex items-center justify-between border-b border-border/40 pb-1.5">
+                          <span className="text-[11px] font-semibold text-indigo-600">
+                            Transfer #{index + 1}
+                          </span>
+                          {fields.length > 1 && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => remove(index)}
+                              className="h-6 w-6 p-0 text-destructive hover:bg-destructive/10 rounded-md"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <Input
+                            placeholder={t("payments.beneficiaryName")}
+                            className="h-8 text-xs rounded-lg"
+                            {...register(`transfers.${index}.beneficiaryName`)}
+                          />
+                          <Input
+                            placeholder={t("payments.rib")}
+                            className="h-8 text-xs rounded-lg font-mono"
+                            {...register(`transfers.${index}.rib`)}
+                          />
+                          <Input
+                            type="number"
+                            step="0.001"
+                            placeholder={t("payments.amount")}
+                            className="h-8 text-xs rounded-lg"
+                            {...register(`transfers.${index}.amount`)}
+                          />
+                          <Input
+                            placeholder={t("payments.motif")}
+                            className="h-8 text-xs rounded-lg"
+                            {...register(`transfers.${index}.motif`)}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Supplier */}
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-supplier" className="text-xs font-semibold text-foreground/80">
+                {t("payments.supplier")}
+              </Label>
+              <div className="relative group">
+                <Building2 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                <select
+                  id="edit-supplier"
+                  {...register("supplier")}
+                  className="w-full appearance-none pl-9 pr-9 h-10 rounded-xl border border-border/60 bg-background text-sm focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none transition-all cursor-pointer"
+                >
+                  <option value="">None / No Supplier (Optional)</option>
+                  {suppliers?.map((s: any) => (
+                    <option key={s._id} value={s._id}>
+                      {s.name} — {s.matriculeFiscale}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              </div>
+            </div>
+
+            {/* Reference & Amount Row */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-reference" className="text-xs font-semibold text-foreground/80">
+                  {t("payments.reference")}
+                </Label>
+                <Input
+                  id="edit-reference"
+                  placeholder="e.g. VIR-2026-001"
+                  className="h-10 rounded-xl bg-background border-border/60 font-mono text-sm"
+                  {...register("reference")}
+                />
+                {errors.reference && <p className="text-xs text-destructive">{errors.reference.message}</p>}
               </div>
 
-              {/* Virement Details Form */}
-              {virementType === "simple" ? (
-                /* Simple Virement Fields */
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  <div className="space-y-1.5">
-                    <Label className="text-xs">{t("payments.beneficiaryName")}</Label>
-                    <div className="relative">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                      <Input
-                        placeholder="e.g. Jean Dupont"
-                        className="pl-9 h-9 text-xs rounded-xl bg-background border-border/50"
-                        {...register(`transfers.0.beneficiaryName`)}
-                      />
-                    </div>
-                  </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-amount" className="text-xs font-semibold text-foreground/80">
+                  {t("payments.amount")}{" "}
+                  {paymentType === "virement" && virementType === "multiple" && (
+                    <span className="text-[10px] text-indigo-600 font-normal">(Auto-sum)</span>
+                  )}
+                </Label>
+                <div className="relative">
+                  <Input
+                    id="edit-amount"
+                    type="number"
+                    step="0.001"
+                    placeholder="0.000"
+                    readOnly={paymentType === "virement" && virementType === "multiple"}
+                    className={`h-10 pr-12 rounded-xl bg-background border-border/60 font-mono text-sm ${
+                      paymentType === "virement" && virementType === "multiple" ? "bg-muted/50 font-semibold" : ""
+                    }`}
+                    {...register("amount")}
+                  />
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-muted-foreground">
+                    TND
+                  </span>
+                </div>
+                {errors.amount && <p className="text-xs text-destructive">{errors.amount.message}</p>}
+              </div>
+            </div>
 
-                  <div className="space-y-1.5">
-                    <Label className="text-xs">{t("payments.rib")}</Label>
-                    <div className="relative">
-                      <Landmark className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                      <Input
-                        placeholder="20 digits RIB"
-                        className="pl-9 h-9 text-xs rounded-xl bg-background border-border/50 font-mono"
-                        {...register(`transfers.0.rib`)}
-                      />
-                    </div>
-                  </div>
+            {/* Issue Date + Due Date / Bank balanced grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-date" className="text-xs font-semibold text-foreground/80">
+                  {t("payments.date")}
+                </Label>
+                <Input
+                  id="edit-date"
+                  type="date"
+                  className="h-10 rounded-xl bg-background border-border/60 text-sm"
+                  {...register("date")}
+                />
+                {errors.date && <p className="text-xs text-destructive">{errors.date.message}</p>}
+              </div>
 
-                  <div className="space-y-1.5 sm:col-span-2">
-                    <Label className="text-xs">{t("payments.motif")}</Label>
-                    <div className="relative">
-                      <FileText className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                      <Input
-                        placeholder="Reason / Motif for transfer"
-                        className="pl-9 h-9 text-xs rounded-xl bg-background border-border/50"
-                        {...register(`transfers.0.motif`)}
-                      />
-                    </div>
-                  </div>
+              {paymentType === "traite" ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-dueDate" className="text-xs font-semibold text-foreground/80">
+                    {t("payments.dueDate")}
+                  </Label>
+                  <Input
+                    id="edit-dueDate"
+                    type="date"
+                    className="h-10 rounded-xl bg-background border-border/60 text-sm"
+                    {...register("dueDate")}
+                  />
                 </div>
               ) : (
-                /* Multiple Virement Fields List */
-                <div className="space-y-3 pt-1">
-                  <div className="flex justify-between items-center">
-                    <Label className="text-xs font-semibold">{t("payments.transfers")}</Label>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => append({ beneficiaryName: "", rib: "", amount: undefined, motif: "" })}
-                      className="h-7 text-xs rounded-lg border-indigo-500/30 text-indigo-600 hover:bg-indigo-500/10"
-                    >
-                      <Plus className="mr-1 h-3 w-3" />
-                      {t("payments.addTransfer")}
-                    </Button>
-                  </div>
-
-                  {fields.map((field, index) => (
-                    <div
-                      key={field.id}
-                      className="p-3 rounded-xl bg-background/80 border border-border/60 space-y-2 relative group"
-                    >
-                      <div className="flex items-center justify-between border-b border-border/40 pb-1.5">
-                        <span className="text-[11px] font-bold text-indigo-600">
-                          Transfer #{index + 1}
-                        </span>
-                        {fields.length > 1 && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => remove(index)}
-                            className="h-6 w-6 p-0 text-destructive hover:bg-destructive/10 rounded-md"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        )}
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <Input
-                          placeholder={t("payments.beneficiaryName")}
-                          className="h-8 text-xs rounded-lg"
-                          {...register(`transfers.${index}.beneficiaryName`)}
-                        />
-                        <Input
-                          placeholder={t("payments.rib")}
-                          className="h-8 text-xs rounded-lg font-mono"
-                          {...register(`transfers.${index}.rib`)}
-                        />
-                        <Input
-                          type="number"
-                          step="0.001"
-                          placeholder={t("payments.amount")}
-                          className="h-8 text-xs rounded-lg"
-                          {...register(`transfers.${index}.amount`)}
-                        />
-                        <Input
-                          placeholder={t("payments.motif")}
-                          className="h-8 text-xs rounded-lg"
-                          {...register(`transfers.${index}.motif`)}
-                        />
-                      </div>
-                    </div>
-                  ))}
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-bank" className="text-xs font-semibold text-foreground/80">
+                    {t("payments.bank")}
+                  </Label>
+                  <Input
+                    id="edit-bank"
+                    placeholder="e.g. BNA, STB, BIAT..."
+                    className="h-10 rounded-xl bg-background border-border/60 text-sm"
+                    {...register("bank")}
+                  />
                 </div>
               )}
             </div>
-          )}
 
-          {/* Supplier */}
-          <div className="space-y-2">
-            <Label htmlFor="edit-supplier">{t("payments.supplier")}</Label>
-            <div className="relative group">
-              <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-              <select
-                id="edit-supplier"
-                {...register("supplier")}
-                className="w-full pl-10 pr-4 h-10 rounded-xl border border-border/50 bg-background/50 text-sm focus:border-primary focus:outline-none transition-all"
-              >
-                <option value="">-- None / No Supplier (Optional) --</option>
-                {suppliers?.map((s: any) => (
-                  <option key={s._id} value={s._id}>
-                    {s.name} — {s.matriculeFiscale}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* Reference & Amount Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* Reference */}
-            <div className="space-y-2">
-              <Label htmlFor="edit-reference">{t("payments.reference")}</Label>
-              <Input
-                id="edit-reference"
-                placeholder="e.g. VIR-2025-001"
-                className="rounded-xl bg-background/50 border-border/50 focus:border-primary transition-all"
-                {...register("reference")}
-              />
-              {errors.reference && <p className="text-xs text-destructive">{errors.reference.message}</p>}
-            </div>
-
-            {/* Amount */}
-            <div className="space-y-2">
-              <Label htmlFor="edit-amount">
-                {t("payments.amount")}{" "}
-                {paymentType === "virement" && virementType === "multiple" && (
-                  <span className="text-[10px] text-indigo-600 font-normal">(Sum of transfers)</span>
-                )}
-              </Label>
-              <Input
-                id="edit-amount"
-                type="number"
-                step="0.001"
-                placeholder="10000.000"
-                readOnly={paymentType === "virement" && virementType === "multiple"}
-                className={`rounded-xl bg-background/50 border-border/50 focus:border-primary transition-all ${
-                  paymentType === "virement" && virementType === "multiple" ? "bg-accent/40 font-bold" : ""
-                }`}
-                {...register("amount")}
-              />
-              {errors.amount && <p className="text-xs text-destructive">{errors.amount.message}</p>}
-            </div>
-          </div>
-
-          {/* Date row */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
-              <Label htmlFor="edit-date">{t("payments.date")}</Label>
-              <Input
-                id="edit-date"
-                type="date"
-                className="rounded-xl bg-background/50 border-border/50 focus:border-primary transition-all"
-                {...register("date")}
-              />
-              {errors.date && <p className="text-xs text-destructive">{errors.date.message}</p>}
-            </div>
+            {/* Bank row when Traite is selected */}
             {paymentType === "traite" && (
-              <div className="space-y-2">
-                <Label htmlFor="edit-dueDate">{t("payments.dueDate")}</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-bank" className="text-xs font-semibold text-foreground/80">
+                  {t("payments.bank")}
+                </Label>
                 <Input
-                  id="edit-dueDate"
-                  type="date"
-                  className="rounded-xl bg-background/50 border-border/50 focus:border-primary transition-all"
-                  {...register("dueDate")}
+                  id="edit-bank"
+                  placeholder="e.g. BNA, STB, BIAT..."
+                  className="h-10 rounded-xl bg-background border-border/60 text-sm"
+                  {...register("bank")}
                 />
               </div>
             )}
           </div>
 
-          {/* Bank (optional) */}
-          <div className="space-y-2">
-            <Label htmlFor="edit-bank">{t("payments.bank")}</Label>
-            <Input
-              id="edit-bank"
-              placeholder="e.g. BNA, STB, BIAT..."
-              className="rounded-xl bg-background/50 border-border/50 focus:border-primary transition-all"
-              {...register("bank")}
-            />
+          {/* Clean Footer Actions */}
+          <div className="flex items-center justify-end gap-2.5 px-6 py-4 border-t border-border/50 bg-muted/15">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              disabled={loading}
+              className="h-10 px-4 rounded-xl text-sm font-medium"
+            >
+              {t("payments.cancel")}
+            </Button>
+            <Button
+              type="submit"
+              disabled={loading}
+              className="h-10 px-5 rounded-xl shadow-sm shadow-primary/20 hover:shadow-md hover:shadow-primary/25 transition-all font-semibold text-sm"
+            >
+              {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+              {loading ? t("payments.updating") : t("payments.updateButton")}
+            </Button>
           </div>
-
-          <Button
-            type="submit"
-            disabled={loading}
-            className="w-full mt-4 rounded-xl shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-all py-6 h-auto font-bold text-lg"
-          >
-            {loading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Save className="mr-2 h-5 w-5" />}
-            {loading ? t("payments.updating") : t("payments.updateButton")}
-          </Button>
         </form>
       </DialogContent>
     </Dialog>

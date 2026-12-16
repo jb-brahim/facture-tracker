@@ -110,18 +110,21 @@ export default function NewInvoicePage() {
   const calculateTotals = (currentVatDetails: any[], currentRsRate: string, currentTimbre: string) => {
     let totalHT = 0
     let totalVAT = 0
+    let calculatedRs = 0
     const stamp = parseFloat(currentTimbre) || 0
+    const rsPercent = parseFloat(currentRsRate) || 0
 
     currentVatDetails.forEach((detail) => {
       const base = parseFloat(detail.base) || 0
       const amount = parseFloat(detail.amount) || 0
       totalHT += base
       totalVAT += amount
+      // Tunisian RS is calculated on TTC (HT + TVA, excluding timbre fiscal) per VAT row
+      const rowTTC = base + amount
+      calculatedRs += Math.round(((rowTTC * rsPercent) / 100) * 1000) / 1000
     })
 
     const totalTTC = totalHT + totalVAT + stamp
-    const rsPercent = parseFloat(currentRsRate) || 0
-    const calculatedRs = (totalHT * rsPercent) / 100
     const netPayable = totalTTC - calculatedRs
 
     setValue("preTaxAmount", totalHT.toFixed(3))
