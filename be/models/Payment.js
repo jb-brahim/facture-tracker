@@ -48,7 +48,7 @@ const PaymentSchema = new mongoose.Schema({
     },
     status: {
         type: String,
-        enum: ['active', 'depleted', 'cancelled'],
+        enum: ['active', 'scheduled', 'depleted', 'cancelled'],
         default: 'active'
     },
     lowBalanceNotified: {

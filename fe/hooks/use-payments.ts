@@ -87,13 +87,17 @@ export function useSupplierLedger(supplierId: string | null) {
 export interface LedgerEntry {
   _id: string
   date: string
-  type: "CHQ" | "TRT" | "FAC"
+  issueDate?: string
+  dueDate?: string | null
+  type: "CHQ" | "TRT" | "VIR" | "FAC"
   label: string
   reference: string
   debit: number
+  scheduledAmount?: number
   credit: number
   balance: number
   status: string
+  isScheduled?: boolean
   remainingAmount?: number
   entryType: "payment" | "invoice"
 }

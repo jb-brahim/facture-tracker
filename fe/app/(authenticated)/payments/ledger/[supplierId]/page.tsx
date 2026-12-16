@@ -27,6 +27,7 @@ import {
   TrendingDown,
   ArrowLeft,
   X,
+  Clock,
 } from "lucide-react"
 import { toast } from "react-hot-toast"
 import * as XLSX from "xlsx"
@@ -53,10 +54,23 @@ export default function GrandLivrePage() {
   // Fetch only the ledger — supplier info already in URL params
   const { data: ledger, isLoading } = useSupplierLedger(supplierId)
 
-  // ─── Apply filters ───────────────────────────────────────────────────────
+  // ─── Split matured ledger entries from scheduled future traites ──────────
+  const maturedLedger = useMemo(
+    () => (ledger || []).filter((e: LedgerEntry) => !e.isScheduled),
+    [ledger]
+  )
+  const scheduledTraites = useMemo(
+    () => (ledger || []).filter((e: LedgerEntry) => e.isScheduled),
+    [ledger]
+  )
+  const totalScheduledAmount = useMemo(
+    () => scheduledTraites.reduce((s, e) => s + (e.scheduledAmount ?? e.remainingAmount ?? 0), 0),
+    [scheduledTraites]
+  )
+
+  // ─── Apply filters (to matured ledger) ───────────────────────────────────
   const filtered = useMemo(() => {
-    if (!ledger) return []
-    return ledger.filter((entry: LedgerEntry) => {
+    return maturedLedger.filter((entry: LedgerEntry) => {
       // Text search
       if (search) {
         const q = search.toLowerCase()
@@ -77,7 +91,7 @@ export default function GrandLivrePage() {
       }
       return true
     })
-  }, [ledger, search, typeFilter, dateFrom, dateTo])
+  }, [maturedLedger, search, typeFilter, dateFrom, dateTo])
 
   // Recompute running balance for filtered rows
   const filteredWithBalance = useMemo(() => {
@@ -95,10 +109,9 @@ export default function GrandLivrePage() {
 
   const fmt = (n: number) => n.toLocaleString("fr-TN", { minimumFractionDigits: 3 })
 
-  // ─── Export helpers ───────────────────────────────────────────────────────
+  // ─── Export helpers (matured entries only — excludes scheduled future traites) ──
   const getExportRows = () => {
-    if (!ledger) return []
-    let rows = ledger as LedgerEntry[]
+    let rows = maturedLedger as LedgerEntry[]
     if (exportDateFrom || exportDateTo) {
       rows = rows.filter((e) => {
         const d = new Date(e.date)
@@ -284,6 +297,7 @@ export default function GrandLivrePage() {
   const typeColor: Record<string, string> = {
     CHQ: "bg-emerald-500/10 text-emerald-700 border-emerald-500/30",
     TRT: "bg-blue-500/10 text-blue-700 border-blue-500/30",
+    VIR: "bg-purple-500/10 text-purple-700 border-purple-500/30",
     FAC: "bg-orange-500/10 text-orange-700 border-orange-500/30",
   }
 
@@ -362,16 +376,16 @@ export default function GrandLivrePage() {
       </div>
 
       {/* ── KPI Cards ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="border-border/50 shadow-sm">
           <CardContent className="pt-5 pb-4">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-emerald-500/10">
+              <div className="p-2.5 rounded-xl bg-emerald-500/10 shrink-0">
                 <TrendingUp className="h-5 w-5 text-emerald-600" />
               </div>
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">{t("payments.debit")}</p>
-                <p className="text-xl font-bold text-emerald-600">
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground font-medium truncate">{t("payments.debit")}</p>
+                <p className="text-lg font-bold text-emerald-600 truncate">
                   {fmt(totalDebit)}{" "}
                   <span className="text-xs font-normal text-muted-foreground">TND</span>
                 </p>
@@ -382,12 +396,12 @@ export default function GrandLivrePage() {
         <Card className="border-border/50 shadow-sm">
           <CardContent className="pt-5 pb-4">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-orange-500/10">
+              <div className="p-2.5 rounded-xl bg-orange-500/10 shrink-0">
                 <TrendingDown className="h-5 w-5 text-orange-600" />
               </div>
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">{t("payments.credit")}</p>
-                <p className="text-xl font-bold text-orange-600">
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground font-medium truncate">{t("payments.credit")}</p>
+                <p className="text-lg font-bold text-orange-600 truncate">
                   {fmt(totalCredit)}{" "}
                   <span className="text-xs font-normal text-muted-foreground">TND</span>
                 </p>
@@ -398,12 +412,12 @@ export default function GrandLivrePage() {
         <Card className={`border-border/50 shadow-sm ${finalBalance < 0 ? "border-destructive/30" : ""}`}>
           <CardContent className="pt-5 pb-4">
             <div className="flex items-center gap-3">
-              <div className={`p-2.5 rounded-xl ${finalBalance >= 0 ? "bg-primary/10" : "bg-destructive/10"}`}>
+              <div className={`p-2.5 rounded-xl shrink-0 ${finalBalance >= 0 ? "bg-primary/10" : "bg-destructive/10"}`}>
                 <BookOpen className={`h-5 w-5 ${finalBalance >= 0 ? "text-primary" : "text-destructive"}`} />
               </div>
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">{t("payments.balance")}</p>
-                <p className={`text-xl font-bold ${finalBalance >= 0 ? "text-primary" : "text-destructive"}`}>
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground font-medium truncate">{t("payments.balance")}</p>
+                <p className={`text-lg font-bold truncate ${finalBalance >= 0 ? "text-primary" : "text-destructive"}`}>
                   {fmt(finalBalance)}{" "}
                   <span className="text-xs font-normal text-muted-foreground">TND</span>
                 </p>
@@ -411,7 +425,80 @@ export default function GrandLivrePage() {
             </div>
           </CardContent>
         </Card>
+        <Card className="border-amber-500/30 bg-amber-500/[0.02] shadow-sm">
+          <CardContent className="pt-5 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-amber-500/10 shrink-0">
+                <Clock className="h-5 w-5 text-amber-600" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground font-medium truncate">
+                  {t("payments.scheduledTraites")} ({scheduledTraites.length})
+                </p>
+                <p className="text-lg font-bold text-amber-600 truncate">
+                  {fmt(totalScheduledAmount)}{" "}
+                  <span className="text-xs font-normal text-muted-foreground">TND</span>
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
+
+      {/* ── Separate Scheduled Traites Section (until dueDate arrives) ── */}
+      {scheduledTraites.length > 0 && (
+        <Card className="border-amber-500/30 bg-amber-500/[0.03] shadow-sm">
+          <CardHeader className="pb-2 pt-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-amber-600" />
+                <h2 className="text-sm font-semibold text-amber-800 dark:text-amber-300">
+                  {t("payments.scheduledTraites")} ({scheduledTraites.length})
+                </h2>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Excluded from Running Balance until their due date arrives
+              </p>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-1 pb-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {scheduledTraites.map((tr) => (
+                <div
+                  key={tr._id}
+                  className="flex items-center justify-between gap-3 p-3 rounded-xl bg-background border border-amber-500/20"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <Badge variant="outline" className="text-[10px] font-bold px-1.5 py-0 bg-amber-500/10 text-amber-700 border-amber-500/30">
+                        TRT
+                      </Badge>
+                      <span className="text-xs font-semibold truncate">{tr.label}</span>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground mt-1">
+                      Échéance:{" "}
+                      <span className="font-mono font-semibold text-amber-700 dark:text-amber-400">
+                        {tr.dueDate ? format(new Date(tr.dueDate), "dd/MM/yyyy") : "—"}
+                      </span>
+                      {tr.issueDate && (
+                        <span className="ml-2 opacity-75">
+                          (Émis: {format(new Date(tr.issueDate), "dd/MM/yyyy")})
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="text-sm font-bold text-amber-600 tabular-nums">
+                      {fmt(tr.scheduledAmount ?? tr.remainingAmount ?? 0)}
+                    </p>
+                    <span className="text-[10px] text-muted-foreground">TND</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* ── Filters ── */}
       <Card className="border-border/50 shadow-sm">
@@ -429,11 +516,12 @@ export default function GrandLivrePage() {
             </div>
 
             {/* Type filter tabs */}
-            <div className="flex gap-1 p-1 rounded-xl bg-accent/30 border border-border/50">
+            <div className="flex flex-wrap gap-1 p-1 rounded-xl bg-accent/30 border border-border/50">
               {[
                 { key: "all", label: "Tous" },
                 { key: "CHQ", label: "Chèques" },
                 { key: "TRT", label: "Traites" },
+                { key: "VIR", label: "Virements" },
                 { key: "FAC", label: "Factures" },
               ].map(({ key, label }) => (
                 <button
@@ -608,7 +696,7 @@ export default function GrandLivrePage() {
       {!isLoading && (
         <p className="text-xs text-muted-foreground pl-1">
           {filteredWithBalance.length} ligne(s) affichée(s)
-          {hasActiveFilter && ` (filtré sur ${ledger?.length ?? 0} au total)`}
+          {hasActiveFilter && ` (filtré sur ${maturedLedger.length} au total)`}
         </p>
       )}
     </div>

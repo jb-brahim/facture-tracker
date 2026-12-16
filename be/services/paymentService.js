@@ -1,63 +1,220 @@
 const Payment = require('../models/Payment');
+const Invoice = require('../models/Invoice');
 const Notification = require('../models/Notification');
 const Supplier = require('../models/Supplier');
 const ActivityLog = require('../models/ActivityLog');
 const AppError = require('../utils/AppError');
 
 const LOW_BALANCE_THRESHOLD_PCT = 10; // 10%
+const round3 = (num) => Math.round((Number(num) || 0) * 1000) / 1000;
+
+const toYMD = (d) => {
+    if (!d) return null;
+    const dt = new Date(d);
+    if (Number.isNaN(dt.getTime())) return null;
+    return dt.toISOString().slice(0, 10);
+};
+
+const getTodayYMD = () => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+};
 
 /**
- * Deducts an invoice amount from the supplier's active payments (oldest first).
- * Cascades across multiple payments if the first is depleted.
- * Triggers a low-balance notification at 10% remaining.
- * @param {String} supplierId
- * @param {Number} amountToDeduct
+ * A traite with a dueDate in the future (dueDate > today) has not matured yet.
+ * It stays 'scheduled' and does NOT deduct money until its dueDate arrives.
  */
-const applyInvoiceToPayments = async (supplierId, amountToDeduct) => {
-    // Fetch all active payments for this supplier, sorted by oldest date first
-    const payments = await Payment.find({
-        supplier: supplierId,
-        status: 'active'
-    }).sort({ date: 1 });
+const isTraiteScheduled = (payment, todayYMD = getTodayYMD()) => {
+    if (!payment || payment.type !== 'traite' || !payment.dueDate) return false;
+    const dueYMD = toYMD(payment.dueDate);
+    return Boolean(dueYMD && dueYMD > todayYMD);
+};
 
-    if (!payments || payments.length === 0) {
-        // No active payments found — just continue, no deduction
-        return;
+const getEffectiveDate = (payment) => {
+    if (payment.type === 'traite' && payment.dueDate) {
+        return new Date(payment.dueDate).getTime();
+    }
+    return new Date(payment.date || payment.createdAt || 0).getTime();
+};
+
+/**
+ * Recalculates remainingAmount and status ('active' | 'scheduled' | 'depleted')
+ * for ALL non-cancelled payments of a supplier against ALL non-rejected invoices:
+ * - Future traites (dueDate > today) remain 'scheduled' with full remainingAmount.
+ * - Matured payments are sorted by effective date (dueDate for traites, date for others)
+ *   and consumed oldest-first by the supplier's invoices.
+ *
+ * @param {String|ObjectId} supplierId
+ * @param {Object} [options]
+ * @param {Boolean} [options.notify=true] Whether to emit low-balance notifications
+ */
+const recalculateSupplierPayments = async (supplierId, { notify = true } = {}) => {
+    if (!supplierId) return;
+
+    const todayYMD = getTodayYMD();
+
+    const [payments, invoices] = await Promise.all([
+        Payment.find({
+            supplier: supplierId,
+            status: { $ne: 'cancelled' }
+        }),
+        Invoice.find({
+            supplier: supplierId,
+            status: { $ne: 'rejected' }
+        }).select('amount').lean()
+    ]);
+
+    if (!payments.length) return;
+
+    const scheduledPayments = [];
+    const maturedPayments = [];
+
+    for (const p of payments) {
+        if (isTraiteScheduled(p, todayYMD)) {
+            scheduledPayments.push(p);
+        } else {
+            maturedPayments.push(p);
+        }
     }
 
-    let remaining = amountToDeduct;
+    // Sort matured payments chronologically by effective date (dueDate for traites, date for others)
+    maturedPayments.sort((a, b) => {
+        const diff = getEffectiveDate(a) - getEffectiveDate(b);
+        if (diff !== 0) return diff;
+        return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
+    });
 
-    for (const payment of payments) {
-        if (remaining <= 0) break;
+    let remainingToCover = round3(
+        invoices.reduce((sum, inv) => sum + (Number(inv.amount) || 0), 0)
+    );
 
-        const deduction = Math.min(payment.remainingAmount, remaining);
-        payment.remainingAmount -= deduction;
-        remaining -= deduction;
+    let supplierDoc = null;
+    const bulkOps = [];
 
-        // Mark as depleted if empty
-        if (payment.remainingAmount <= 0) {
-            payment.remainingAmount = 0;
-            payment.status = 'depleted';
-        }
-
-        // Check for low-balance threshold (10%)
-        const threshold = payment.amount * (LOW_BALANCE_THRESHOLD_PCT / 100);
+    // 1. Keep future traites untouched as 'scheduled'
+    for (const payment of scheduledPayments) {
+        const payAmount = round3(payment.amount);
+        const oldRemaining = round3(payment.remainingAmount ?? payAmount);
         if (
-            payment.status === 'active' &&
-            payment.remainingAmount <= threshold &&
-            !payment.lowBalanceNotified
+            Math.abs(oldRemaining - payAmount) > 0.0005 ||
+            payment.status !== 'scheduled' ||
+            Boolean(payment.lowBalanceNotified) !== false
         ) {
-            payment.lowBalanceNotified = true;
-            const supplier = await Supplier.findById(supplierId).select('name');
-            const typeLabel = payment.type === 'cheque' ? 'Cheque' : payment.type === 'traite' ? 'Traite' : 'Virement';
-            await Notification.create({
-                message: `⚠️ Payment ${typeLabel} #${payment.reference} for ${supplier?.name || 'supplier'} is running low: ${payment.remainingAmount.toFixed(3)} TND remaining (≤ ${LOW_BALANCE_THRESHOLD_PCT}% of ${payment.amount.toFixed(3)} TND)`,
-                type: 'payment'
+            bulkOps.push({
+                updateOne: {
+                    filter: { _id: payment._id },
+                    update: {
+                        $set: {
+                            remainingAmount: payAmount,
+                            status: 'scheduled',
+                            lowBalanceNotified: false
+                        }
+                    }
+                }
             });
         }
-
-        await payment.save();
     }
+
+    // 2. Apply supplier invoices against matured payments (oldest first)
+    for (const payment of maturedPayments) {
+        const payAmount = round3(payment.amount);
+        const deduction = Math.min(payAmount, remainingToCover);
+        const newRemaining = round3(Math.max(0, payAmount - deduction));
+        remainingToCover = round3(Math.max(0, remainingToCover - deduction));
+
+        const newStatus = newRemaining <= 0 ? 'depleted' : 'active';
+        const threshold = payAmount * (LOW_BALANCE_THRESHOLD_PCT / 100);
+        let newLowBalanceNotified = Boolean(payment.lowBalanceNotified);
+
+        if (newStatus === 'active' && payAmount > 0 && newRemaining <= threshold) {
+            if (notify && !newLowBalanceNotified) {
+                newLowBalanceNotified = true;
+                if (!supplierDoc) {
+                    supplierDoc = await Supplier.findById(supplierId).select('name').lean();
+                }
+                const typeLabel =
+                    payment.type === 'cheque' ? 'Cheque' : payment.type === 'traite' ? 'Traite' : 'Virement';
+                await Notification.create({
+                    message: `⚠️ Payment ${typeLabel} #${payment.reference} for ${supplierDoc?.name || 'supplier'} is running low: ${newRemaining.toFixed(3)} TND remaining (≤ ${LOW_BALANCE_THRESHOLD_PCT}% of ${payAmount.toFixed(3)} TND)`,
+                    type: 'payment'
+                });
+            }
+        } else if (newStatus === 'active' && newRemaining > threshold) {
+            newLowBalanceNotified = false;
+        }
+
+        const oldRemaining = round3(payment.remainingAmount ?? payAmount);
+        if (
+            Math.abs(oldRemaining - newRemaining) > 0.0005 ||
+            payment.status !== newStatus ||
+            Boolean(payment.lowBalanceNotified) !== newLowBalanceNotified
+        ) {
+            bulkOps.push({
+                updateOne: {
+                    filter: { _id: payment._id },
+                    update: {
+                        $set: {
+                            remainingAmount: newRemaining,
+                            status: newStatus,
+                            lowBalanceNotified: newLowBalanceNotified
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    if (bulkOps.length > 0) {
+        await Payment.bulkWrite(bulkOps, { ordered: false });
+    }
+};
+
+/**
+ * Automatically activates any 'scheduled' traites whose dueDate has arrived (dueDate <= today).
+ * @param {String|ObjectId} [supplierId] Optional supplier filter
+ */
+const activateMaturedTraites = async (supplierId = null) => {
+    const todayYMD = getTodayYMD();
+    const filter = { type: 'traite', status: 'scheduled' };
+    if (supplierId) filter.supplier = supplierId;
+
+    const scheduledTraites = await Payment.find(filter).select('_id supplier type dueDate amount').lean();
+    if (!scheduledTraites.length) return;
+
+    const matured = scheduledTraites.filter((p) => !isTraiteScheduled(p, todayYMD));
+    if (!matured.length) return;
+
+    const supplierIds = new Set();
+    const unlinkedIds = [];
+
+    for (const p of matured) {
+        if (p.supplier) {
+            supplierIds.add(String(p.supplier));
+        } else {
+            unlinkedIds.push(p._id);
+        }
+    }
+
+    if (unlinkedIds.length > 0) {
+        await Payment.updateMany(
+            { _id: { $in: unlinkedIds } },
+            { $set: { status: 'active' } }
+        );
+    }
+
+    for (const sid of supplierIds) {
+        await recalculateSupplierPayments(sid);
+    }
+};
+
+/**
+ * Kept for backwards compatibility — delegates to full supplier recalculation.
+ */
+const applyInvoiceToPayments = async (supplierId) => {
+    await recalculateSupplierPayments(supplierId);
 };
 
 /**
@@ -85,8 +242,17 @@ const createPayment = async (data, user) => {
     }
 
     data.createdBy = user.id;
+    if (isTraiteScheduled(data)) {
+        data.status = 'scheduled';
+        data.remainingAmount = round3(data.amount);
+    }
 
     const payment = await Payment.create(data);
+
+    // Sync remaining balances across this supplier's payments & existing invoices
+    if (payment.supplier) {
+        await recalculateSupplierPayments(payment.supplier);
+    }
 
     // Log activity
     await ActivityLog.create({
@@ -102,13 +268,18 @@ const createPayment = async (data, user) => {
         paymentId: payment._id
     });
 
-    return payment;
+    return await Payment.findById(payment._id)
+        .populate('supplier', 'name matriculeFiscale')
+        .populate('createdBy', 'name');
 };
 
 /**
  * Get all payments with optional filters.
  */
 const getPayments = async (queryParams) => {
+    // Automatically activate any scheduled traites whose dueDate has arrived
+    await activateMaturedTraites();
+
     const reqQuery = { ...queryParams };
     const removeFields = ['page', 'limit', 'sort', 'search'];
     removeFields.forEach(param => delete reqQuery[param]);
@@ -165,6 +336,10 @@ const cancelPayment = async (id, user) => {
     payment.status = 'cancelled';
     await payment.save();
 
+    if (payment.supplier) {
+        await recalculateSupplierPayments(payment.supplier._id || payment.supplier);
+    }
+
     // Log activity
     await ActivityLog.create({
         entityType: 'payment',
@@ -187,35 +362,65 @@ const cancelPayment = async (id, user) => {
  * Returns an interleaved, sorted list of payments and invoices with a running balance.
  */
 const getSupplierLedger = async (supplierId) => {
-    const Payment = require('../models/Payment');
-    const Invoice = require('../models/Invoice');
+    // Activate any traites that reached their due date today
+    await activateMaturedTraites(supplierId);
+
+    const todayYMD = getTodayYMD();
 
     const [payments, invoices] = await Promise.all([
-        Payment.find({ supplier: supplierId })
+        Payment.find({ supplier: supplierId, status: { $ne: 'cancelled' } })
             .populate('createdBy', 'name')
             .lean(),
-        Invoice.find({ supplier: supplierId })
+        Invoice.find({ supplier: supplierId, status: { $ne: 'rejected' } })
             .populate('submittedBy', 'name')
             .lean()
     ]);
 
-    // Map payments as DEBIT entries (adds to prepaid balance)
-    const paymentEntries = payments.map(p => {
+    // Separate matured payments (included in running balance) from scheduled traites (held aside until dueDate)
+    const maturedPaymentEntries = [];
+    const scheduledPaymentEntries = [];
+
+    for (const p of payments) {
         const typeCode = p.type === 'cheque' ? 'CHQ' : p.type === 'traite' ? 'TRT' : 'VIR';
         const typeName = p.type === 'cheque' ? 'Chèque' : p.type === 'traite' ? 'Traite' : 'Virement';
-        return {
-            _id: p._id,
-            date: p.date,
-            type: typeCode,
-            label: `${typeName} #${p.reference}${p.bank ? ` - ${p.bank}` : ''}`,
-            reference: p.reference,
-            debit: p.amount,   // Payment gives credit to our account
-            credit: 0,
-            status: p.status,
-            remainingAmount: p.remainingAmount,
-            entryType: 'payment'
-        };
-    });
+        const scheduled = isTraiteScheduled(p, todayYMD);
+
+        if (scheduled) {
+            scheduledPaymentEntries.push({
+                _id: p._id,
+                date: p.dueDate || p.date,
+                issueDate: p.date,
+                dueDate: p.dueDate || null,
+                type: typeCode,
+                label: `${typeName} #${p.reference}${p.bank ? ` - ${p.bank}` : ''}`,
+                reference: p.reference,
+                debit: 0, // Does not enter running balance until dueDate arrives
+                scheduledAmount: p.amount,
+                credit: 0,
+                balance: 0,
+                status: 'scheduled',
+                isScheduled: true,
+                remainingAmount: p.amount,
+                entryType: 'payment'
+            });
+        } else {
+            maturedPaymentEntries.push({
+                _id: p._id,
+                date: p.type === 'traite' && p.dueDate ? p.dueDate : p.date,
+                issueDate: p.date,
+                dueDate: p.dueDate || null,
+                type: typeCode,
+                label: `${typeName} #${p.reference}${p.bank ? ` - ${p.bank}` : ''}`,
+                reference: p.reference,
+                debit: p.amount,   // Matured payment adds credit to our account
+                credit: 0,
+                status: p.status,
+                isScheduled: false,
+                remainingAmount: p.remainingAmount,
+                entryType: 'payment'
+            });
+        }
+    }
 
     // Map invoices as CREDIT entries (reduces prepaid balance)
     const invoiceEntries = invoices.map(i => ({
@@ -227,22 +432,26 @@ const getSupplierLedger = async (supplierId) => {
         debit: 0,
         credit: i.amount, // Invoice reduces our balance
         status: i.status,
+        isScheduled: false,
         entryType: 'invoice'
     }));
 
-    // Merge and sort by date ascending
-    const allEntries = [...paymentEntries, ...invoiceEntries].sort(
+    // Merge matured entries and sort by effective date ascending
+    const allMaturedEntries = [...maturedPaymentEntries, ...invoiceEntries].sort(
         (a, b) => new Date(a.date) - new Date(b.date)
     );
 
-    // Calculate running balance
+    // Calculate running balance across matured entries only
     let runningBalance = 0;
-    const ledger = allEntries.map(entry => {
-        runningBalance += (entry.debit - entry.credit);
+    const ledger = allMaturedEntries.map(entry => {
+        runningBalance = round3(runningBalance + entry.debit - entry.credit);
         return { ...entry, balance: runningBalance };
     });
 
-    return ledger;
+    // Sort scheduled traites by dueDate ascending and append with isScheduled: true
+    scheduledPaymentEntries.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+    return [...ledger, ...scheduledPaymentEntries];
 };
 
 /**
@@ -257,27 +466,13 @@ const updatePayment = async (id, data, user) => {
     }
 
     const previousAmount = payment.amount;
+    const previousSupplierId = payment.supplier ? String(payment.supplier._id || payment.supplier) : null;
 
     const newType = data.type || payment.type;
     if (newType === 'virement' && Array.isArray(data.transfers) && data.transfers.length > 0) {
         const sumTransfers = data.transfers.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
         if (sumTransfers > 0) {
             data.amount = sumTransfers;
-        }
-    }
-
-    // If amount is being changed, adjust remainingAmount proportionally
-    if (data.amount !== undefined && data.amount !== payment.amount) {
-        const usedAmount = payment.amount - payment.remainingAmount;
-        const newRemaining = data.amount - usedAmount;
-        payment.remainingAmount = Math.max(0, newRemaining);
-
-        // Update status based on new remaining
-        if (payment.remainingAmount <= 0) {
-            payment.remainingAmount = 0;
-            payment.status = 'depleted';
-        } else if (payment.status === 'depleted') {
-            payment.status = 'active';
         }
     }
 
@@ -293,23 +488,45 @@ const updatePayment = async (id, data, user) => {
         }
     });
 
+    const newSupplierId = payment.supplier ? String(payment.supplier._id || payment.supplier) : null;
+
+    // If unlinked from any supplier, reset remaining balance to full amount
+    if (!newSupplierId) {
+        payment.remainingAmount = round3(payment.amount);
+        if (payment.status !== 'cancelled') {
+            payment.status = isTraiteScheduled(payment) ? 'scheduled' : 'active';
+        }
+    }
+
     await payment.save();
+
+    // Recalculate supplier payment balances (both old and new supplier if changed)
+    if (previousSupplierId && previousSupplierId !== newSupplierId) {
+        await recalculateSupplierPayments(previousSupplierId);
+    }
+    if (newSupplierId) {
+        await recalculateSupplierPayments(newSupplierId);
+    }
+
+    const updatedPayment = await Payment.findById(payment._id)
+        .populate('supplier', 'name matriculeFiscale')
+        .populate('createdBy', 'name');
 
     // Log activity
     await ActivityLog.create({
         entityType: 'payment',
         action: 'updated',
-        paymentType: payment.type,
-        invoiceRef: payment.reference,
-        supplierName: payment.supplier ? payment.supplier.name : 'Unknown',
-        amount: payment.amount,
+        paymentType: updatedPayment.type,
+        invoiceRef: updatedPayment.reference,
+        supplierName: updatedPayment.supplier ? updatedPayment.supplier.name : '—',
+        amount: updatedPayment.amount,
         previousAmount: previousAmount,
         performedBy: user ? user.id : null,
         performedByName: user ? (user.name || user.email || 'Unknown') : 'System',
-        paymentId: payment._id
+        paymentId: updatedPayment._id
     });
 
-    return payment;
+    return updatedPayment;
 };
 
 /**
@@ -321,12 +538,17 @@ const deletePayment = async (id, user) => {
         throw new AppError('Payment not found', 404);
     }
 
+    const supplierId = payment.supplier ? (payment.supplier._id || payment.supplier) : null;
     const paymentType = payment.type;
     const reference = payment.reference;
     const supplierName = payment.supplier ? payment.supplier.name : 'Unknown';
     const amount = payment.amount;
 
     await payment.deleteOne();
+
+    if (supplierId) {
+        await recalculateSupplierPayments(supplierId);
+    }
 
     // Log activity
     await ActivityLog.create({
@@ -353,5 +575,8 @@ module.exports = {
     cancelPayment,
     deletePayment,
     applyInvoiceToPayments,
+    recalculateSupplierPayments,
+    activateMaturedTraites,
+    isTraiteScheduled,
     getSupplierLedger
 };

@@ -196,6 +196,7 @@
         "supplier": "المورد",
         "status": "الحالة",
         "active": "نشط",
+        "scheduled": "مجدول",
         "depleted": "مستنفذ",
         "cancelled": "ملغى",
         "actions": "إجراءات",
@@ -216,6 +217,8 @@
         "noLedger": "لا توجد معاملات بعد",
         "filterAll": "الكل",
         "filterActive": "نشط",
-        "filterDepleted": "مستنفذ"
+        "filterScheduled": "مجدول",
+        "filterDepleted": "مستنفذ",
+        "scheduledTraites": "كمبيالات مجدولة"
     }
 }

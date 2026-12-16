@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { Search, CreditCard, Loader2, BookOpen, AlertTriangle, Trash2, Pencil } from "lucide-react"
+import { Search, CreditCard, Loader2, BookOpen, AlertTriangle, Trash2, Pencil, Clock } from "lucide-react"
 import { usePayments, useDeletePayment } from "@/hooks/use-payments"
 import { useTranslation } from "react-i18next"
 import { format } from "date-fns"
@@ -55,12 +55,14 @@ export default function PaymentsPage() {
 
   const statusVariant: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
     active: "default",
+    scheduled: "outline",
     depleted: "secondary",
     cancelled: "destructive",
   }
 
   const statusColor: Record<string, string> = {
     active: "bg-emerald-500/10 text-emerald-700 border-emerald-500/30",
+    scheduled: "bg-amber-500/10 text-amber-700 border-amber-500/30",
     depleted: "bg-muted text-muted-foreground border-border",
     cancelled: "bg-destructive/10 text-destructive border-destructive/30",
   }
@@ -69,6 +71,8 @@ export default function PaymentsPage() {
   const totalRemaining = payments
     .filter((p: any) => p.status === "active")
     .reduce((sum: number, p: any) => sum + (p.remainingAmount || 0), 0)
+  const scheduledPayments = payments.filter((p: any) => p.status === "scheduled")
+  const totalScheduled = scheduledPayments.reduce((sum: number, p: any) => sum + (p.amount || 0), 0)
 
   return (
     <div className="space-y-6 min-w-0 max-w-full">
@@ -84,15 +88,15 @@ export default function PaymentsPage() {
       </div>
 
       {/* Stats row */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="border-border/50 shadow-sm">
           <CardContent className="pt-5 pb-4">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-primary/10">
+              <div className="p-2.5 rounded-xl bg-primary/10 shrink-0">
                 <CreditCard className="h-5 w-5 text-primary" />
               </div>
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">{t("payments.active")} Payments</p>
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground font-medium truncate">{t("payments.active")} Payments</p>
                 <p className="text-2xl font-bold">{totalActive}</p>
               </div>
             </div>
@@ -101,14 +105,32 @@ export default function PaymentsPage() {
         <Card className="border-border/50 shadow-sm">
           <CardContent className="pt-5 pb-4">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-emerald-500/10">
+              <div className="p-2.5 rounded-xl bg-emerald-500/10 shrink-0">
                 <CreditCard className="h-5 w-5 text-emerald-600" />
               </div>
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">Total {t("payments.remaining")}</p>
-                <p className="text-2xl font-bold text-emerald-600">
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground font-medium truncate">Total {t("payments.remaining")}</p>
+                <p className="text-xl font-bold text-emerald-600 truncate">
                   {totalRemaining.toLocaleString("fr-TN", { minimumFractionDigits: 3 })}
-                  <span className="text-sm text-muted-foreground font-normal ml-1">TND</span>
+                  <span className="text-xs text-muted-foreground font-normal ml-1">TND</span>
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-amber-500/30 bg-amber-500/[0.02] shadow-sm">
+          <CardContent className="pt-5 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-amber-500/10 shrink-0">
+                <Clock className="h-5 w-5 text-amber-600" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground font-medium truncate">
+                  {t("payments.scheduledTraites")} ({scheduledPayments.length})
+                </p>
+                <p className="text-xl font-bold text-amber-600 truncate">
+                  {totalScheduled.toLocaleString("fr-TN", { minimumFractionDigits: 3 })}
+                  <span className="text-xs text-muted-foreground font-normal ml-1">TND</span>
                 </p>
               </div>
             </div>
@@ -117,11 +139,11 @@ export default function PaymentsPage() {
         <Card className="border-border/50 shadow-sm">
           <CardContent className="pt-5 pb-4">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-orange-500/10">
+              <div className="p-2.5 rounded-xl bg-orange-500/10 shrink-0">
                 <AlertTriangle className="h-5 w-5 text-orange-500" />
               </div>
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">Total Payments</p>
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground font-medium truncate">Total Payments</p>
                 <p className="text-2xl font-bold">{payments.length}</p>
               </div>
             </div>
@@ -147,6 +169,7 @@ export default function PaymentsPage() {
               {[
                 { key: "all", label: t("payments.filterAll") },
                 { key: "active", label: t("payments.filterActive") },
+                { key: "scheduled", label: t("payments.filterScheduled") },
                 { key: "depleted", label: t("payments.filterDepleted") },
               ].map(({ key, label }) => (
                 <button
@@ -296,9 +319,12 @@ export default function PaymentsPage() {
                           <div className="flex flex-col items-end gap-1">
                             <div className="flex items-center gap-1">
                               {isLow && <AlertTriangle className="h-3 w-3 text-orange-500" />}
+                              {payment.status === "scheduled" && <Clock className="h-3 w-3 text-amber-600" />}
                               <span
                                 className={`font-bold text-xs ${
-                                  payment.status !== "active"
+                                  payment.status === "scheduled"
+                                    ? "text-amber-600"
+                                    : payment.status !== "active"
                                     ? "text-muted-foreground"
                                     : isLow
                                     ? "text-orange-500"
@@ -319,6 +345,11 @@ export default function PaymentsPage() {
                                   style={{ width: `${Math.max(0, Math.min(100, pct))}%` }}
                                 />
                               </div>
+                            )}
+                            {payment.status === "scheduled" && payment.dueDate && (
+                              <span className="text-[10px] text-amber-600/80 font-medium">
+                                Starts {format(new Date(payment.dueDate), "dd/MM/yyyy")}
+                              </span>
                             )}
                           </div>
                         </TableCell>

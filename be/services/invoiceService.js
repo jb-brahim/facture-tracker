@@ -2,7 +2,7 @@ const Invoice = require('../models/Invoice');
 const Supplier = require('../models/Supplier');
 const Notification = require('../models/Notification');
 const ActivityLog = require('../models/ActivityLog');
-const { applyInvoiceToPayments } = require('./paymentService');
+const { recalculateSupplierPayments } = require('./paymentService');
 const AppError = require('../utils/AppError');
 
 /**
@@ -53,8 +53,8 @@ const createInvoice = async (data, user) => {
         }
     });
 
-    // 5. Apply invoice amount against active payments (cascade deduction)
-    await applyInvoiceToPayments(data.supplier, data.amount);
+    // 5. Recalculate supplier payment balances against all invoices
+    await recalculateSupplierPayments(data.supplier);
 
     // 6. Create Notification
     await Notification.create({
@@ -112,6 +112,16 @@ const updateInvoice = async (id, data, user) => {
         });
     }
 
+    // Recalculate payment balances for old and/or new supplier
+    const oldSupplierId = oldInvoice.supplier ? String(oldInvoice.supplier) : null;
+    const newSupplierId = invoice.supplier ? String(invoice.supplier._id || invoice.supplier) : null;
+    if (oldSupplierId) {
+        await recalculateSupplierPayments(oldSupplierId);
+    }
+    if (newSupplierId && newSupplierId !== oldSupplierId) {
+        await recalculateSupplierPayments(newSupplierId);
+    }
+
     // Create Notification
     await Notification.create({
         message: `Invoice updated: ${invoice.supplierReference} (${invoice.supplier.name})`,
@@ -157,6 +167,11 @@ const deleteInvoice = async (id, user) => {
             invoiceCount: -1
         }
     });
+
+    // Recalculate payment balances now that this invoice is removed
+    if (supplierId) {
+        await recalculateSupplierPayments(supplierId);
+    }
 
     // Fetch supplier name for notification
     const supplier = await Supplier.findById(supplierId);
