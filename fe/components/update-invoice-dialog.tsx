@@ -111,28 +111,36 @@ export function UpdateInvoiceDialog({ invoice, open, onOpenChange }: UpdateInvoi
 
         let totalHT = 0
         let totalVAT = 0
-        let calculatedRs = 0
         const stamp = parseFloat(timbre) || 0
         const rsPercent = parseFloat(rsRate) || 0
 
-        vatDetails.forEach((detail, index) => {
+        const parsedRows = vatDetails.map((detail, index) => {
             const base = parseFloat(detail.base) || 0
             const rate = parseFloat(detail.rate) || 0
             const amount = Math.round(((base * rate) / 100) * 1000) / 1000
 
             totalHT += base
             totalVAT += amount
-            // Tunisian RS is calculated on TTC (HT + TVA, excluding timbre fiscal) per VAT row
-            const rowTTC = base + amount
-            calculatedRs += Math.round(((rowTTC * rsPercent) / 100) * 1000) / 1000
 
             // Update individual VAT amount if it changed
             if (detail.amount !== amount.toFixed(3)) {
                 setValue(`vatDetails.${index}.amount`, amount.toFixed(3))
             }
+            return { base, amount }
         })
 
-        const totalTTC = totalHT + totalVAT + stamp
+        const totalTtcWithoutTimbre = totalHT + totalVAT
+        const totalTTC = totalTtcWithoutTimbre + stamp
+
+        // Tunisian tax rule: RS only applies when Montant TTC (HT + TVA) >= 1,000 TND
+        let calculatedRs = 0
+        if (totalTtcWithoutTimbre >= 1000 && rsPercent > 0) {
+            parsedRows.forEach(({ base, amount }) => {
+                const rowTTC = base + amount
+                calculatedRs += Math.round(((rowTTC * rsPercent) / 100) * 1000) / 1000
+            })
+        }
+
         const netPayable = totalTTC - calculatedRs
 
         setValue("preTaxAmount", totalHT.toFixed(3))

@@ -456,6 +456,7 @@ const getSupplierLedger = async (supplierId) => {
                 label: `Retenue à la source (${rsRate}%) — Facture ${i.supplierReference}`,
                 reference: i.supplierReference,
                 rsRate,
+                invoiceAmount: invAmount,
                 debit: rsAmt, // Withheld by us (to pay to tax authority) — reduces balance owed to supplier
                 credit: 0,
                 status: i.status,

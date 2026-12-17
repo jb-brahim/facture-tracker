@@ -42,12 +42,15 @@ const getOperationLabel = (invoice, rsRate) => {
     return op;
 };
 
+const RS_MIN_TTC_THRESHOLD = 1000;
+
 /**
  * Computes per-VAT-rate RS rows matching Tunisian TEJ rules:
- * RS is calculated on Montant TTC (HT + TVA, excluding timbre fiscal) for each VAT bracket.
+ * - RS only applies when Montant TTC (HT + TVA, excluding timbre) >= 1,000 TND.
+ * - Below 1,000 TND TTC, RS is 0 (exempt).
  */
 const buildRSRows = (invoice) => {
-    const rsRate = Number(invoice.rsRate) || 0;
+    const rawRsRate = Number(invoice.rsRate) || 0;
     let vatDetails = Array.isArray(invoice.vatDetails) && invoice.vatDetails.length > 0
         ? invoice.vatDetails
         : null;
@@ -67,17 +70,23 @@ const buildRSRows = (invoice) => {
         }
     }
 
-    const operationLabel = getOperationLabel(invoice, rsRate);
-
-    return vatDetails.map((detail) => {
+    const parsedRows = vatDetails.map((detail) => {
         const ht = round3(detail.base);
         const rate = Number(detail.rate) || 0;
         const vat = detail.amount !== undefined && detail.amount !== null && detail.amount !== ''
             ? round3(detail.amount)
             : round3((ht * rate) / 100);
         const ttc = round3(ht + vat);
+        return { ht, vat, ttc };
+    });
+
+    const totalTtcWithoutTimbre = round3(parsedRows.reduce((s, r) => s + r.ttc, 0));
+    const effectiveRsRate = totalTtcWithoutTimbre >= RS_MIN_TTC_THRESHOLD ? rawRsRate : 0;
+    const operationLabel = getOperationLabel(invoice, effectiveRsRate);
+
+    return parsedRows.map(({ ht, vat, ttc }) => {
         const tvaRetenue = 0;
-        const rsAmount = round3((ttc * rsRate) / 100);
+        const rsAmount = effectiveRsRate > 0 ? round3((ttc * effectiveRsRate) / 100) : 0;
         const montantServi = round3(ttc - rsAmount - tvaRetenue);
 
         return {
@@ -86,7 +95,7 @@ const buildRSRows = (invoice) => {
             vat,
             ttc,
             tvaRetenue,
-            rsRate,
+            rsRate: effectiveRsRate,
             rsAmount,
             montantServi,
         };
@@ -485,3 +494,4 @@ exports.generateRSCertificate = async (invoice) => {
 };
 
 exports.buildRSRows = buildRSRows;
+exports.RS_MIN_TTC_THRESHOLD = RS_MIN_TTC_THRESHOLD;

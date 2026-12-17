@@ -59,6 +59,7 @@ export default function GrandLivrePage() {
   const [dateTo, setDateTo] = useState("")
   const [exportDateFrom, setExportDateFrom] = useState("")
   const [exportDateTo, setExportDateTo] = useState("")
+  const [onlyOver5000, setOnlyOver5000] = useState(false)
   const [scheduledDialogOpen, setScheduledDialogOpen] = useState(false)
   const [rsDialogOpen, setRsDialogOpen] = useState(false)
 
@@ -79,9 +80,36 @@ export default function GrandLivrePage() {
     [scheduledTraites]
   )
 
+  // Track invoices >= 5 000 TND TTC so matching RS rows follow the toggle cleanly
+  const over5000InvoiceLookup = useMemo(() => {
+    const ids = new Set<string>()
+    const refs = new Set<string>()
+    for (const e of maturedLedger) {
+      if (e.entryType === "invoice" && e.credit >= 5000) {
+        ids.add(String(e._id))
+        if (e.reference) refs.add(String(e.reference))
+      }
+    }
+    return { ids, refs }
+  }, [maturedLedger])
+
+  const matchesOver5000Rule = (entry: LedgerEntry) => {
+    if (!onlyOver5000) return true
+    if (entry.entryType === "payment") return true
+    if (entry.entryType === "invoice") return entry.credit >= 5000
+    if (entry.entryType === "rs") {
+      if (typeof entry.invoiceAmount === "number") return entry.invoiceAmount >= 5000
+      const baseId = String(entry._id).replace(/-rs$/, "")
+      return over5000InvoiceLookup.ids.has(baseId) || over5000InvoiceLookup.refs.has(String(entry.reference))
+    }
+    return true
+  }
+
   // ─── Apply filters (to matured ledger) ───────────────────────────────────
   const filtered = useMemo(() => {
     return maturedLedger.filter((entry: LedgerEntry) => {
+      // ≥ 5 000 TND TTC toggle (hides cash-paid invoices < 5 000 & their RS; keeps all payments)
+      if (!matchesOver5000Rule(entry)) return false
       // Text search
       if (search) {
         const q = search.toLowerCase()
@@ -102,7 +130,7 @@ export default function GrandLivrePage() {
       }
       return true
     })
-  }, [maturedLedger, search, typeFilter, dateFrom, dateTo])
+  }, [maturedLedger, onlyOver5000, over5000InvoiceLookup, search, typeFilter, dateFrom, dateTo])
 
   // Recompute running balance for filtered rows
   const filteredWithBalance = useMemo(() => {
@@ -128,9 +156,9 @@ export default function GrandLivrePage() {
 
   const fmt = (n: number) => n.toLocaleString("fr-TN", { minimumFractionDigits: 3 })
 
-  // ─── Export helpers (matured entries only — excludes scheduled future traites) ──
+  // ─── Export helpers (matured entries only — respects ≥ 5 000 TND toggle) ──
   const getExportRows = () => {
-    let rows = maturedLedger as LedgerEntry[]
+    let rows = (maturedLedger as LedgerEntry[]).filter(matchesOver5000Rule)
     if (exportDateFrom || exportDateTo) {
       rows = rows.filter((e) => {
         const d = new Date(e.date)
@@ -168,16 +196,16 @@ export default function GrandLivrePage() {
     // ─── Draw Corporate Header (First Page) ───────────────────────────
     // Company Details (Left Column)
     doc.setFont("helvetica", "bold")
-    doc.setFontSize(14)
+    doc.setFontSize(13)
     doc.setTextColor(30, 41, 59) // Slate 800
-    doc.text("S.O.S.A.B. System", 14, 15)
-    
+    doc.text("SOCIETE SALHI DE BATIMENT SOSAB", 14, 15)
+
     doc.setFont("helvetica", "normal")
-    doc.setFontSize(8)
+    doc.setFontSize(8.5)
     doc.setTextColor(100) // Gray
-    doc.text("Avenue de l'environnement, Tunis", 14, 20)
-    doc.text("Matricule Fiscale: 1234567/A/M/000", 14, 24)
-    doc.text("Téléphone: +216 71 123 456 | Email: contact@sosab.com.tn", 14, 28)
+    doc.text("000 RTE SBZ KM 1 NOZHA REGUEB 9170", 14, 20.5)
+    doc.text("Matricule Fiscale: 1770795P", 14, 25)
+    doc.text("Activité: TRAVAUX PUBLICS", 14, 29.5)
 
     // Report Metadata (Right Column - Right Aligned)
     doc.setFont("helvetica", "bold")
@@ -198,7 +226,7 @@ export default function GrandLivrePage() {
       doc.text(`Matricule Fiscale: ${supplierMF}`, 283, nextY, { align: "right" })
       nextY += 5
     }
-    doc.text(`Période: ${fromStr} au ${toStr}`, 283, nextY, { align: "right" })
+    doc.text(`Période: ${fromStr} au ${toStr}${onlyOver5000 ? "  |  Factures >= 5 000 TND TTC" : ""}`, 283, nextY, { align: "right" })
     nextY += 5
     doc.text(`Edité le: ${format(new Date(), "dd/MM/yyyy HH:mm")}`, 283, nextY, { align: "right" })
 
@@ -279,7 +307,7 @@ export default function GrandLivrePage() {
         doc.line(14, pageHeight - 15, pageWidth - 14, pageHeight - 15)
 
         // Footer Text
-        doc.text("S.O.S.A.B. System — Grand-Livre des Tiers", 14, pageHeight - 10)
+        doc.text("SOCIETE SALHI DE BATIMENT SOSAB — Grand-Livre des Tiers", 14, pageHeight - 10)
         doc.text(`Page ${data.pageNumber}`, pageWidth - 14, pageHeight - 10, { align: "right" })
       }
     })
@@ -322,9 +350,9 @@ export default function GrandLivrePage() {
   }
 
   const clearFilters = () => {
-    setSearch(""); setTypeFilter("all"); setDateFrom(""); setDateTo("")
+    setSearch(""); setTypeFilter("all"); setDateFrom(""); setDateTo(""); setOnlyOver5000(false)
   }
-  const hasActiveFilter = search || typeFilter !== "all" || dateFrom || dateTo
+  const hasActiveFilter = search || typeFilter !== "all" || dateFrom || dateTo || onlyOver5000
 
   return (
     <div className="space-y-6">
@@ -728,9 +756,9 @@ export default function GrandLivrePage() {
       {/* ── Filters ── */}
       <Card className="border-border/50 shadow-sm">
         <CardHeader className="pb-3 pt-4">
-          <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+          <div className="flex flex-wrap gap-3 items-center">
             {/* Search */}
-            <div className="relative flex-1 max-w-sm">
+            <div className="relative flex-1 min-w-[200px] max-w-sm">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Rechercher libellé, référence..."
@@ -763,6 +791,33 @@ export default function GrandLivrePage() {
                 </button>
               ))}
             </div>
+
+            {/* Toggle: Only Invoices >= 5 000 TND TTC (+ their RS + all payments) */}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={onlyOver5000}
+              onClick={() => setOnlyOver5000((prev) => !prev)}
+              title="Masquer les factures < 5 000 TND TTC (payées en espèces) et leurs RS, tout en gardant les paiements"
+              className={`inline-flex items-center gap-2.5 h-10 px-3.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer select-none ${
+                onlyOver5000
+                  ? "bg-primary/10 border-primary/40 text-primary shadow-sm"
+                  : "bg-background/60 border-border/60 text-muted-foreground hover:text-foreground hover:border-border"
+              }`}
+            >
+              <span
+                className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+                  onlyOver5000 ? "bg-primary" : "bg-muted-foreground/30"
+                }`}
+              >
+                <span
+                  className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-sm transition-transform ${
+                    onlyOver5000 ? "translate-x-3.5" : "translate-x-0.5"
+                  }`}
+                />
+              </span>
+              <span>Factures ≥ 5 000 TND</span>
+            </button>
 
             {/* Date range */}
             <div className="flex gap-2 items-center">

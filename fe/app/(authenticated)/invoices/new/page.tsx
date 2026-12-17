@@ -107,10 +107,10 @@ export default function NewInvoicePage() {
   const timbre = watch("timbre")
 
   // Shared calculation logic
+  const RS_THRESHOLD_TTC = 1000
   const calculateTotals = (currentVatDetails: any[], currentRsRate: string, currentTimbre: string) => {
     let totalHT = 0
     let totalVAT = 0
-    let calculatedRs = 0
     const stamp = parseFloat(currentTimbre) || 0
     const rsPercent = parseFloat(currentRsRate) || 0
 
@@ -119,12 +119,22 @@ export default function NewInvoicePage() {
       const amount = parseFloat(detail.amount) || 0
       totalHT += base
       totalVAT += amount
-      // Tunisian RS is calculated on TTC (HT + TVA, excluding timbre fiscal) per VAT row
-      const rowTTC = base + amount
-      calculatedRs += Math.round(((rowTTC * rsPercent) / 100) * 1000) / 1000
     })
 
-    const totalTTC = totalHT + totalVAT + stamp
+    const totalTtcWithoutTimbre = totalHT + totalVAT
+    const totalTTC = totalTtcWithoutTimbre + stamp
+
+    // Tunisian tax rule: RS only applies when Montant TTC (HT + TVA) >= 1,000 TND
+    let calculatedRs = 0
+    if (totalTtcWithoutTimbre >= RS_THRESHOLD_TTC && rsPercent > 0) {
+      currentVatDetails.forEach((detail) => {
+        const base = parseFloat(detail.base) || 0
+        const amount = parseFloat(detail.amount) || 0
+        const rowTTC = base + amount
+        calculatedRs += Math.round(((rowTTC * rsPercent) / 100) * 1000) / 1000
+      })
+    }
+
     const netPayable = totalTTC - calculatedRs
 
     setValue("preTaxAmount", totalHT.toFixed(3))
@@ -625,8 +635,21 @@ export default function NewInvoicePage() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label className="text-xs uppercase font-bold text-muted-foreground">{t('invoices.new.rsRate')}</Label>
-                    <Input type="number" step="0.1" {...register("rsRate")} className="rounded-xl bg-background/50 h-9" />
+                    <div className="flex items-center justify-between gap-1">
+                      <Label className="text-xs uppercase font-bold text-muted-foreground">{t('invoices.new.rsRate')}</Label>
+                      {((parseFloat(watch("preTaxAmount") || "0") + parseFloat(watch("vatAmount") || "0")) < RS_THRESHOLD_TTC) && (
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground">
+                          Exempt (&lt; 1 000 TND)
+                        </span>
+                      )}
+                    </div>
+                    <Input
+                      type="number"
+                      step="0.1"
+                      {...register("rsRate")}
+                      disabled={(parseFloat(watch("preTaxAmount") || "0") + parseFloat(watch("vatAmount") || "0")) < RS_THRESHOLD_TTC}
+                      className="rounded-xl bg-background/50 h-9 disabled:opacity-50"
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label className="text-xs uppercase font-bold text-muted-foreground">{t('invoices.new.rsAmount')}</Label>

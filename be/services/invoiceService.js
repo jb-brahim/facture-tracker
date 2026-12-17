@@ -3,7 +3,32 @@ const Supplier = require('../models/Supplier');
 const Notification = require('../models/Notification');
 const ActivityLog = require('../models/ActivityLog');
 const { recalculateSupplierPayments } = require('./paymentService');
+const { buildRSRows, RS_MIN_TTC_THRESHOLD } = require('./pdfService');
 const AppError = require('../utils/AppError');
+
+const round3 = (num) => Math.round((Number(num) || 0) * 1000) / 1000;
+
+/**
+ * Enforces Tunisian RS rule server-side:
+ * Invoices with TTC (HT + TVA, excluding timbre) < 1,000 TND have no Retenue à la Source.
+ */
+const normalizeInvoiceRS = (data, fallback = {}) => {
+    const merged = { ...fallback, ...data };
+    const rows = buildRSRows(merged);
+    const totalTtcWithoutTimbre = round3(rows.reduce((s, r) => s + r.ttc, 0));
+    const timbre = Number(merged.timbre) || 0;
+    const totalTtc = Number(merged.amount) > 0 ? round3(merged.amount) : round3(totalTtcWithoutTimbre + timbre);
+
+    if (totalTtcWithoutTimbre < RS_MIN_TTC_THRESHOLD) {
+        data.rsRate = 0;
+        data.rsAmount = 0;
+        data.netPayable = totalTtc;
+    } else {
+        const rsAmount = round3(rows.reduce((s, r) => s + r.rsAmount, 0));
+        data.rsAmount = rsAmount;
+        data.netPayable = round3(Math.max(0, totalTtc - rsAmount));
+    }
+};
 
 /**
  * Create invoice
@@ -38,6 +63,9 @@ const createInvoice = async (data, user) => {
     // 3. Set redundant fields and user
     data.matriculeFiscale = supplier.matriculeFiscale;
     data.submittedBy = user.id;
+
+    // Enforce 1,000 TND RS threshold & TTC-based RS calculation
+    normalizeInvoiceRS(data);
 
     // 4. Create Invoice
     const invoice = await Invoice.create(data);
@@ -98,7 +126,10 @@ const updateInvoice = async (id, data, user) => {
         }
     }
 
-    const amountDiff = (data.amount || oldInvoice.amount) - oldInvoice.amount;
+    // Enforce 1,000 TND RS threshold & TTC-based RS calculation
+    normalizeInvoiceRS(data, oldInvoice.toObject());
+
+    const amountDiff = (Number(data.amount) || oldInvoice.amount) - oldInvoice.amount;
 
     const invoice = await Invoice.findByIdAndUpdate(id, data, {
         new: true,

@@ -93,6 +93,7 @@ export interface LedgerEntry {
   label: string
   reference: string
   rsRate?: number
+  invoiceAmount?: number
   debit: number
   scheduledAmount?: number
   credit: number
